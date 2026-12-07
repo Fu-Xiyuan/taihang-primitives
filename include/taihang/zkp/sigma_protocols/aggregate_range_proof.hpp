@@ -64,12 +64,17 @@ struct Proof {
 struct DelayedProof : Proof {
     ECPoint aggregate;
     bool operator==(const DelayedProof& other) const;
-    bool operator!=(const DelayedProof& other) const { return !(*this == other); }
-    friend std::ostream& operator<<(std::ostream& os, const DelayedProof& proof);
+    bool operator!=(const DelayedProof& other) const {
+        return !(*this == other);
+    }
+    friend std::ostream& operator<<(std::ostream& os,
+                                    const DelayedProof& proof);
     friend std::istream& operator>>(std::istream& is, DelayedProof& proof);
 };
 
-PublicParameters setup(int curve_id, std::size_t range_bits, std::size_t value_count);
+PublicParameters setup(int curve_id,
+                       std::size_t range_bits,
+                       std::size_t value_count);
 /** @note The parent supplies independent bases with compatible contexts. */
 PublicParameters setup(const std::shared_ptr<ECGroup>& group_ctx,
                        const std::shared_ptr<Zn>& ring_ctx,
@@ -103,6 +108,25 @@ bool verify_delayed(const PublicParameters& pp,
 std::vector<ZnElement> delayed_weights(const PublicParameters& pp,
                                        const DelayedProof& proof,
                                        std::string_view context = {});
+
+namespace detail {
+/**
+ * Embedded GK path: bind the parent relation and response scalars instead of
+ * materializing the derived IPA point. Existing standalone/delayed paths keep
+ * their original transcripts. The parent context must bind its public bridge.
+ */
+Proof prove_embedded(const PublicParameters& pp,
+                     const std::vector<ZnElement>& weights,
+                     const Witness& witness,
+                     std::string_view context);
+/** Check the range and IPA equations together over the parent's linear bridge. */
+bool verify_embedded(const PublicParameters& pp,
+                     const std::vector<const ECPoint*>& aggregate_points,
+                     const std::vector<ZnElement>& aggregate_scalars,
+                     const std::vector<ZnElement>& weights,
+                     const Proof& proof,
+                     std::string_view context);
+} // namespace detail
 
 } // namespace taihang::zkp::nizk::aggregate_range
 #endif // TAIHANG_PROTOCOLS_ZKP_SIGMA_AGGREGATE_RANGE_PROOF_HPP

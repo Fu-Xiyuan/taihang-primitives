@@ -20,10 +20,45 @@ namespace range = taihang::zkp::nizk::aggregate_range;
 
 bool compatible_parameters(const PublicParameters& pp) {
     return pp.range.vector_g.size() == pp.range.vector_length &&
-        pp.range.vector_h.size() == pp.range.vector_length &&
-        pp.range.value_count == pp.subset.threshold &&
-        pp.range.group_ctx == pp.subset.group_ctx && pp.range.ring_ctx == pp.subset.ring_ctx &&
-        pp.range.g == pp.subset.g && pp.range.h == pp.subset.h && pp.range.u == pp.subset.u;
+           pp.range.vector_h.size() == pp.range.vector_length &&
+           pp.range.value_count == pp.subset.threshold &&
+           pp.range.group_ctx == pp.subset.group_ctx &&
+           pp.range.ring_ctx == pp.subset.ring_ctx &&
+           pp.range.g == pp.subset.g && pp.range.h == pp.subset.h &&
+           pp.range.u == pp.subset.u;
+}
+
+/** Bind the public bridge and selector proof before the embedded range proof.
+ * z_g is prover-only legacy metadata and is deliberately not transcript input.
+ */
+std::string range_context(const PublicParameters& pp,
+                          const Statement& statement,
+                          const subset::Proof& proof,
+                          std::string_view context) {
+    std::ostringstream transcript;
+    transcript << "taihang/gk-range/embedded/v1";
+    const std::uint64_t dimensions[] = {
+        context.size(),
+        pp.subset.statement_count,
+        pp.subset.threshold,
+        pp.range.range_bits
+    };
+    transcript.write(reinterpret_cast<const char*>(dimensions),
+                     sizeof(dimensions));
+    transcript.write(context.data(),
+                     static_cast<std::streamsize>(context.size()));
+    for (const ECPoint& point : statement.commitments) {
+        transcript << point;
+    }
+    transcript << proof.b << proof.p << proof.linear_binary;
+    for (const ECPoint& point : proof.c_c) {
+        transcript << point;
+    }
+    for (const ECPoint& point : proof.c_p) {
+        transcript << point;
+    }
+    transcript << proof.z_p << proof.logarithmic_binary;
+    return transcript.str();
 }
 
 } // namespace
@@ -34,8 +69,13 @@ PublicParameters setup(int curve_id,
                        std::size_t range_bits) {
     PublicParameters pp;
     pp.subset = subset::setup(curve_id, statement_count, threshold);
-    pp.range = range::setup(pp.subset.group_ctx, pp.subset.ring_ctx, range_bits,
-                            threshold, pp.subset.g, pp.subset.h, pp.subset.u);
+    pp.range = range::setup(pp.subset.group_ctx,
+                            pp.subset.ring_ctx,
+                            range_bits,
+                            threshold,
+                            pp.subset.g,
+                            pp.subset.h,
+                            pp.subset.u);
     return pp;
 }
 
@@ -59,16 +99,22 @@ Proof prove(const PublicParameters& pp,
             const Statement& statement,
             const Witness& witness,
             std::string_view context) {
-    TAIHANG_ASSERT(compatible_parameters(pp), "GK range incompatible parameters");
+    TAIHANG_ASSERT(compatible_parameters(pp),
+                   "GK range incompatible parameters");
     TAIHANG_ASSERT(witness.values.size() == pp.subset.threshold,
-        "GK range witness length mismatch");
+                   "GK range witness length mismatch");
     Proof proof;
-    proof.subset = subset::prove(pp.subset, {statement.commitments},
-        {witness.indices, witness.randomness}, context);
-    const subset::detail::Aggregate aggregate = subset::detail::aggregate(
-        pp.subset, {statement.commitments}, proof.subset, context);
-    proof.range = range::prove(pp.range, {aggregate.commitment, aggregate.weights},
-        {witness.values, proof.subset.z_g * aggregate.normalization}, context);
+    proof.subset = subset::prove(pp.subset,
+                                 {statement.commitments},
+                                 {witness.indices, witness.randomness},
+                                 context);
+    const subset::detail::ProverAggregate aggregate =
+        subset::detail::prover_aggregate(pp.subset, proof.subset, context);
+    proof.range = range::detail::prove_embedded(
+        pp.range,
+        aggregate.weights,
+        {witness.values, proof.subset.z_g * aggregate.normalization},
+        range_context(pp, statement, proof.subset, context));
     return proof;
 }
 
@@ -79,12 +125,18 @@ bool verify(const PublicParameters& pp,
     if (!compatible_parameters(pp)) {
         return false;
     }
-    if (!subset::verify(pp.subset, {statement.commitments}, proof.subset, context)) {
+    const subset::Statement subset_statement{statement.commitments};
+    subset::detail::LinearAggregate aggregate;
+    if (!subset::detail::verify_and_aggregate(
+            pp.subset, subset_statement, proof.subset, aggregate, context)) {
         return false;
     }
-    const subset::detail::Aggregate aggregate = subset::detail::aggregate(pp.subset,
-        {statement.commitments}, proof.subset, context);
-    return range::verify(pp.range, {aggregate.commitment, aggregate.weights}, proof.range,
-                          context);
+    return range::detail::verify_embedded(
+        pp.range,
+        aggregate.points,
+        aggregate.scalars,
+        aggregate.weights,
+        proof.range,
+        range_context(pp, statement, proof.subset, context));
 }
 } // namespace taihang::zkp::k_out_of_n::groth_kohlweiss_range

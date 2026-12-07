@@ -95,6 +95,28 @@ bool verify(const PublicParameters& pp,
             std::string_view context = {});
 
 namespace detail {
+/** Scalar-only bridge preparation for the prover. */
+struct ProverAggregate {
+    std::vector<ZnElement> weights;
+    ZnElement normalization;
+};
+ProverAggregate prover_aggregate(const PublicParameters& pp,
+                                 const Proof& proof,
+                                 std::string_view context = {});
+
+/** Public aggregate expressed as an MSM; point pointers refer to the inputs. */
+struct LinearAggregate {
+    std::vector<const ECPoint*> points;
+    std::vector<ZnElement> scalars;
+    std::vector<ZnElement> weights;
+};
+/** Verify selectors and prepare the bridge in the same polynomial pass. */
+bool verify_and_aggregate(const PublicParameters& pp,
+                          const Statement& statement,
+                          const Proof& proof,
+                          LinearAggregate& aggregate,
+                          std::string_view context = {});
+
 struct Aggregate {
     ECPoint commitment;
     std::vector<ZnElement> weights;

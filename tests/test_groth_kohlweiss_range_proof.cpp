@@ -164,4 +164,42 @@ TEST(GrothKohlweissRangeProofStandaloneTest, HandlesThresholdExtremes) {
         EXPECT_TRUE(gk::verify(pp, statement, gk::prove(pp, statement, witness)));
     }
 }
+
+TEST_F(GrothKohlweissRangeProofTest, RejectsEveryEmbeddedRangeResponseTampering) {
+    const gk::Proof valid = gk::prove(pp, statement, witness, "embedded-range");
+    ASSERT_TRUE(gk::verify(pp, statement, valid, "embedded-range"));
+    const ZnElement one = pp.subset.ring_ctx->get_one();
+    for (std::size_t field = 0; field < 5; ++field) {
+        gk::Proof proof = valid;
+        ZnElement* responses[] = {&proof.range.taux, &proof.range.mu, &proof.range.t,
+            &proof.range.inner_product.a, &proof.range.inner_product.b};
+        *responses[field] += one;
+        EXPECT_FALSE(gk::verify(pp, statement, proof, "embedded-range"));
+    }
+    for (std::size_t round = 0; round < pp.range.rounds; ++round) {
+        gk::Proof proof = valid;
+        proof.range.inner_product.left[round] =
+            proof.range.inner_product.left[round] + pp.subset.g;
+        EXPECT_FALSE(gk::verify(pp, statement, proof, "embedded-range"));
+        proof = valid;
+        proof.range.inner_product.right[round] =
+            proof.range.inner_product.right[round] + pp.subset.h;
+        EXPECT_FALSE(gk::verify(pp, statement, proof, "embedded-range"));
+    }
+}
+
+TEST_F(GrothKohlweissRangeProofTest, RejectsSelectorSplicingWithEmbeddedRange) {
+    const gk::Proof first = gk::prove(pp, statement, witness, "parent-binding");
+    const gk::Proof second = gk::prove(pp, statement, witness, "parent-binding");
+    gk::Proof proof = first;
+    proof.subset = second.subset;
+    EXPECT_FALSE(gk::verify(pp, statement, proof, "parent-binding"));
+    proof = first;
+    proof.range.a = proof.range.a + pp.subset.g;
+    EXPECT_FALSE(gk::verify(pp, statement, proof, "parent-binding"));
+    proof = first;
+    proof.range.s = proof.range.s + pp.subset.h;
+    EXPECT_FALSE(gk::verify(pp, statement, proof, "parent-binding"));
+}
+
 } // namespace

@@ -83,10 +83,12 @@ std::size_t index_bits(std::size_t count) {
 
 bool valid_dimensions(const PublicParameters& pp) {
     return pp.statement_count >= 2 && is_pow2(pp.statement_count) &&
-           pp.statement_count <= (std::numeric_limits<std::size_t>::max() - 3) / 2 &&
+           pp.statement_count <=
+               (std::numeric_limits<std::size_t>::max() - 3) / 2 &&
            pp.threshold > 0 && pp.threshold <= pp.statement_count &&
            pp.index_bits == index_bits(pp.statement_count) &&
-           pp.threshold < std::numeric_limits<std::size_t>::max() / pp.index_bits &&
+           pp.threshold <
+               std::numeric_limits<std::size_t>::max() / pp.index_bits &&
            pp.vector_g.size() == pp.statement_count &&
            pp.vector_h.size() == pp.statement_count &&
            pp.index_g.size() == pp.threshold * pp.index_bits;
@@ -130,10 +132,16 @@ ZnElement aggregation_challenge(const PublicParameters& pp,
     return nonzero_challenge(transcript.str(), *pp.ring_ctx);
 }
 
-logarithmic_binary::PublicParameters logarithmic_parameters(const PublicParameters& pp) {
-    return logarithmic_binary::setup(
-        pp.group_ctx, pp.ring_ctx, pp.g, pp.h, pp.u, pp.inner_product_u,
-        pp.vector_g, pp.vector_h);
+logarithmic_binary::PublicParameters logarithmic_parameters(
+    const PublicParameters& pp) {
+    return logarithmic_binary::setup(pp.group_ctx,
+                                     pp.ring_ctx,
+                                     pp.g,
+                                     pp.h,
+                                     pp.u,
+                                     pp.inner_product_u,
+                                     pp.vector_g,
+                                     pp.vector_h);
 }
 
 /** Compute product_b (alpha_ib + l_ib*X) or its complement per public index bit. */
@@ -166,7 +174,8 @@ PublicParameters setup(int curve_id,
                        std::size_t statement_count,
                        std::size_t threshold) {
     TAIHANG_ASSERT(statement_count >= 2 && is_pow2(statement_count) &&
-                       statement_count <= (std::numeric_limits<std::size_t>::max() - 3) / 2,
+                       statement_count <=
+                           (std::numeric_limits<std::size_t>::max() - 3) / 2,
                    "GK statement count must be a power of two at least two");
     TAIHANG_ASSERT(threshold > 0 && threshold <= statement_count,
                    "GK threshold out of range");
@@ -191,20 +200,24 @@ PublicParameters setup(int curve_id,
     pp.index_g = std::vector<ECPoint>(threshold * bits, ECPoint(pp.group_ctx));
     for (std::size_t i = 0; i < statement_count; ++i) {
         pp.vector_g[i] = derive_generator(
-            "taihang/subset-aggregation/vector-g/" + std::to_string(i), *pp.group_ctx);
+            "taihang/subset-aggregation/vector-g/" + std::to_string(i),
+            *pp.group_ctx);
         pp.vector_h[i] = derive_generator(
-            "taihang/subset-aggregation/vector-h/" + std::to_string(i), *pp.group_ctx);
+            "taihang/subset-aggregation/vector-h/" + std::to_string(i),
+            *pp.group_ctx);
     }
     for (std::size_t i = 0; i < pp.index_g.size(); ++i) {
-        pp.index_g[i] = derive_generator(
-            "taihang/subset-aggregation/index-g/" + std::to_string(i), *pp.group_ctx);
+        pp.index_g[i] = derive_generator("taihang/subset-aggregation/index-g/" +
+                                             std::to_string(i),
+                                         *pp.group_ctx);
     }
     return pp;
 }
 
 bool Proof::operator==(const Proof& other) const {
-    return b == other.b && p == other.p && linear_binary == other.linear_binary &&
-           c_c == other.c_c && c_p == other.c_p && z_g == other.z_g && z_p == other.z_p &&
+    return b == other.b && p == other.p &&
+           linear_binary == other.linear_binary && c_c == other.c_c &&
+           c_p == other.c_p && z_g == other.z_g && z_p == other.z_p &&
            logarithmic_binary == other.logarithmic_binary;
 }
 
@@ -267,7 +280,8 @@ Proof prove(const PublicParameters& pp,
     std::vector<bool> used(pp.statement_count, false);
     for (std::size_t i = 0; i < pp.threshold; ++i) {
         const std::size_t index = witness.indices[i];
-        TAIHANG_ASSERT(index < pp.statement_count, "GK witness index out of range");
+        TAIHANG_ASSERT(index < pp.statement_count,
+                       "GK witness index out of range");
         TAIHANG_ASSERT(!used[index], "GK witness indices must be distinct");
         used[index] = true;
         selection[index] = one;
@@ -300,33 +314,40 @@ Proof prove(const PublicParameters& pp,
          ZnElement(pp.ring_ctx),
          {{}, {}, ZnElement(pp.ring_ctx), ZnElement(pp.ring_ctx)}}
     };
-    const linear_binary::PublicParameters linear_pp = linear_binary::setup(pp.group_ctx,
-        pp.ring_ctx, pp.u, pp.index_g);
+    const linear_binary::PublicParameters linear_pp =
+        linear_binary::setup(pp.group_ctx, pp.ring_ctx, pp.u, pp.index_g);
     const linear_binary::Witness linear_witness{bits, r_b};
-    linear_binary::detail::ProverState state = linear_binary::detail::commit(linear_pp,
-        linear_witness);
+    linear_binary::detail::ProverState state =
+        linear_binary::detail::commit(linear_pp, linear_witness);
 
-    const ZnElement x = selection_challenge(pp, state.a, state.c, state.d, context);
+    const ZnElement x =
+        selection_challenge(pp, state.a, state.c, state.d, context);
     const ZnElement e = aggregation_challenge(
         pp, state.a, proof.b, state.c, state.d, proof.p, context);
     const ScalarVector e_power = powers(pp.threshold, e);
 
     // Accumulate the lower coefficients by degree and public index, avoiding
     // storage of the full k*n*(m+1) polynomial tensor from the original code.
-    std::vector<ScalarVector> weighted(pp.index_bits, ScalarVector(pp.statement_count, zero));
-    std::vector<ScalarVector> unweighted(pp.index_bits, ScalarVector(pp.statement_count, zero));
+    std::vector<ScalarVector> weighted(pp.index_bits,
+                                       ScalarVector(pp.statement_count, zero));
+    std::vector<ScalarVector> unweighted(
+        pp.index_bits, ScalarVector(pp.statement_count, zero));
     for (std::size_t i = 0; i < pp.threshold; ++i) {
         for (std::size_t j = 0; j < pp.statement_count; ++j) {
-            const ScalarVector polynomial = selection_polynomial(pp, bits, state.alpha, i, j);
+            const ScalarVector polynomial =
+                selection_polynomial(pp, bits, state.alpha, i, j);
             for (std::size_t degree = 0; degree < pp.index_bits; ++degree) {
                 weighted[degree][j] += e_power[i] * polynomial[degree];
                 unweighted[degree][j] += polynomial[degree];
             }
         }
     }
-    const ScalarVector rho = gen_random_znelement_vector(pp.ring_ctx, pp.index_bits);
-    const ScalarVector alpha = gen_random_znelement_vector(pp.ring_ctx, pp.index_bits);
-    std::vector<ECPoint> selection_bases(pp.statement_count, ECPoint(pp.group_ctx));
+    const ScalarVector rho =
+        gen_random_znelement_vector(pp.ring_ctx, pp.index_bits);
+    const ScalarVector alpha =
+        gen_random_znelement_vector(pp.ring_ctx, pp.index_bits);
+    std::vector<ECPoint> selection_bases(pp.statement_count,
+                                         ECPoint(pp.group_ctx));
     for (std::size_t j = 0; j < pp.statement_count; ++j) {
         selection_bases[j] = pp.vector_g[j] + pp.vector_h[j];
     }
@@ -353,33 +374,52 @@ Proof prove(const PublicParameters& pp,
     }
 
     // Binary selection entries prevent repeated indices from counting twice.
-    const logarithmic_binary::PublicParameters log_pp = logarithmic_parameters(pp);
+    const logarithmic_binary::PublicParameters log_pp =
+        logarithmic_parameters(pp);
     proof.logarithmic_binary = logarithmic_binary::prove(
-        log_pp, {proof.p}, {std::move(selection), std::move(complement), r_p}, context);
+        log_pp,
+        {proof.p},
+        {std::move(selection), std::move(complement), r_p},
+        context);
     return proof;
 }
 
-bool verify(const PublicParameters& pp,
-            const Statement& statement,
-            const Proof& proof,
-            std::string_view context) {
-    if (!valid_dimensions(pp) || statement.commitments.size() != pp.statement_count ||
+namespace {
+
+bool verify_impl(const PublicParameters& pp,
+                 const Statement& statement,
+                 const Proof& proof,
+                 detail::LinearAggregate* aggregate,
+                 std::string_view context) {
+    if (!valid_dimensions(pp) ||
+        statement.commitments.size() != pp.statement_count ||
         proof.linear_binary.f.size() != pp.index_g.size() ||
-        proof.c_c.size() != pp.index_bits || proof.c_p.size() != pp.index_bits ||
+        proof.c_c.size() != pp.index_bits ||
+        proof.c_p.size() != pp.index_bits ||
         proof.logarithmic_binary.inner_product.left.size() != pp.index_bits ||
         proof.logarithmic_binary.inner_product.right.size() != pp.index_bits) {
         return false;
     }
-    const ZnElement e = aggregation_challenge(pp, proof.linear_binary.a,
-        proof.b, proof.linear_binary.c, proof.linear_binary.d, proof.p, context);
-    const ScalarVector e_power = powers(pp.threshold, e);
-    const ZnElement x = selection_challenge(pp, proof.linear_binary.a,
-        proof.linear_binary.c, proof.linear_binary.d, context);
+    const ScalarVector e_power =
+        aggregate ? powers(pp.threshold,
+                           aggregation_challenge(pp,
+                                                 proof.linear_binary.a,
+                                                 proof.b,
+                                                 proof.linear_binary.c,
+                                                 proof.linear_binary.d,
+                                                 proof.p,
+                                                 context))
+                  : ScalarVector{};
+    const ZnElement x = selection_challenge(pp,
+                                            proof.linear_binary.a,
+                                            proof.linear_binary.c,
+                                            proof.linear_binary.d,
+                                            context);
     const ScalarVector x_power = powers(pp.index_bits + 1, x);
-    const linear_binary::PublicParameters linear_pp = linear_binary::setup(pp.group_ctx,
-        pp.ring_ctx, pp.u, pp.index_g);
-    if (!linear_binary::detail::verify_with_challenge(linear_pp, {proof.b}, proof.linear_binary,
-        x)) {
+    const linear_binary::PublicParameters linear_pp =
+        linear_binary::setup(pp.group_ctx, pp.ring_ctx, pp.u, pp.index_g);
+    if (!linear_binary::detail::verify_with_challenge(
+            linear_pp, {proof.b}, proof.linear_binary, x)) {
         return false;
     }
 
@@ -391,10 +431,13 @@ bool verify(const PublicParameters& pp,
         for (std::size_t j = 0; j < pp.statement_count; ++j) {
             ZnElement value = pp.ring_ctx->get_one();
             for (std::size_t bit = 0; bit < pp.index_bits; ++bit) {
-                const ZnElement& f = proof.linear_binary.f[i * pp.index_bits + bit];
+                const ZnElement& f =
+                    proof.linear_binary.f[i * pp.index_bits + bit];
                 value *= ((j >> bit) & 1U) ? f : x - f;
             }
-            weighted[j] += e_power[i] * value;
+            if (aggregate) {
+                weighted[j] += e_power[i] * value;
+            }
             unweighted[j] += value;
         }
     }
@@ -429,22 +472,88 @@ bool verify(const PublicParameters& pp,
     if (!ec_point_msm(selection_points, selection_scalars).is_at_infinity()) {
         return false;
     }
-    const logarithmic_binary::PublicParameters log_pp = logarithmic_parameters(pp);
-    return logarithmic_binary::verify(log_pp, {proof.p}, proof.logarithmic_binary, context);
+    const logarithmic_binary::PublicParameters log_pp =
+        logarithmic_parameters(pp);
+    if (!logarithmic_binary::verify(
+            log_pp, {proof.p}, proof.logarithmic_binary, context)) {
+        return false;
+    }
+    if (aggregate) {
+        const ZnElement normalization = x_power.back().inv();
+        aggregate->points.resize(pp.statement_count + pp.index_bits);
+        aggregate->scalars = std::move(weighted);
+        aggregate->weights = e_power;
+        for (std::size_t j = 0; j < pp.statement_count; ++j) {
+            aggregate->points[j] = &statement.commitments[j];
+            aggregate->scalars[j] *= normalization;
+        }
+        for (std::size_t degree = 0; degree < pp.index_bits; ++degree) {
+            aggregate->points[pp.statement_count + degree] = &proof.c_c[degree];
+            aggregate->scalars.push_back(-x_power[degree] * normalization);
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+bool verify(const PublicParameters& pp,
+            const Statement& statement,
+            const Proof& proof,
+            std::string_view context) {
+    return verify_impl(pp, statement, proof, nullptr, context);
 }
 
 namespace detail {
+
+ProverAggregate prover_aggregate(const PublicParameters& pp,
+                                 const Proof& proof,
+                                 std::string_view context) {
+    const ZnElement e = aggregation_challenge(pp,
+                                              proof.linear_binary.a,
+                                              proof.b,
+                                              proof.linear_binary.c,
+                                              proof.linear_binary.d,
+                                              proof.p,
+                                              context);
+    const ZnElement x = selection_challenge(pp,
+                                            proof.linear_binary.a,
+                                            proof.linear_binary.c,
+                                            proof.linear_binary.d,
+                                            context);
+    return {powers(pp.threshold, e), powers(pp.index_bits + 1, x).back().inv()};
+}
+
+bool verify_and_aggregate(const PublicParameters& pp,
+                          const Statement& statement,
+                          const Proof& proof,
+                          LinearAggregate& aggregate,
+                          std::string_view context) {
+    return verify_impl(pp, statement, proof, &aggregate, context);
+}
+
 Aggregate aggregate(const PublicParameters& pp,
                     const Statement& statement,
                     const Proof& proof,
                     std::string_view context) {
-    TAIHANG_ASSERT(valid_dimensions(pp) && statement.commitments.size() == pp.statement_count &&
-        proof.linear_binary.f.size() == pp.index_g.size() && proof.c_c.size() == pp.index_bits &&
-        proof.c_p.size() == pp.index_bits, "subset aggregate dimensions mismatch");
-    const ZnElement e = aggregation_challenge(pp, proof.linear_binary.a,
-        proof.b, proof.linear_binary.c, proof.linear_binary.d, proof.p, context);
-    const ZnElement x = selection_challenge(pp, proof.linear_binary.a,
-        proof.linear_binary.c, proof.linear_binary.d, context);
+    TAIHANG_ASSERT(valid_dimensions(pp) &&
+                       statement.commitments.size() == pp.statement_count &&
+                       proof.linear_binary.f.size() == pp.index_g.size() &&
+                       proof.c_c.size() == pp.index_bits &&
+                       proof.c_p.size() == pp.index_bits,
+                   "subset aggregate dimensions mismatch");
+    const ZnElement e = aggregation_challenge(pp,
+                                              proof.linear_binary.a,
+                                              proof.b,
+                                              proof.linear_binary.c,
+                                              proof.linear_binary.d,
+                                              proof.p,
+                                              context);
+    const ZnElement x = selection_challenge(pp,
+                                            proof.linear_binary.a,
+                                            proof.linear_binary.c,
+                                            proof.linear_binary.d,
+                                            context);
     const ScalarVector e_power = powers(pp.threshold, e);
     const ScalarVector x_power = powers(pp.index_bits + 1, x);
     ScalarVector weights(pp.statement_count, pp.ring_ctx->get_zero());
@@ -452,7 +561,8 @@ Aggregate aggregate(const PublicParameters& pp,
         for (std::size_t j = 0; j < pp.statement_count; ++j) {
             ZnElement value = pp.ring_ctx->get_one();
             for (std::size_t b = 0; b < pp.index_bits; ++b) {
-                const ZnElement& f = proof.linear_binary.f[i * pp.index_bits + b];
+                const ZnElement& f =
+                    proof.linear_binary.f[i * pp.index_bits + b];
                 value *= ((j >> b) & 1U) ? f : x - f;
             }
             weights[j] += e_power[i] * value;
