@@ -1,10 +1,10 @@
 /****************************************************************************
  * @file      attema_cramer_fehr_proof.hpp
- * @brief     ACF k-out-of-n proof of knowledge of discrete logarithms.
+ * @brief     ACF Koon proof of knowledge of discrete logarithms.
  *****************************************************************************/
 
-#ifndef TAIHANG_PROTOCOLS_ZKP_K_OUT_OF_N_ATTEMA_CRAMER_FEHR_PROOF_HPP
-#define TAIHANG_PROTOCOLS_ZKP_K_OUT_OF_N_ATTEMA_CRAMER_FEHR_PROOF_HPP
+#ifndef TAIHANG_PROTOCOLS_ZKP_KOON_ATTEMA_CRAMER_FEHR_PROOF_HPP
+#define TAIHANG_PROTOCOLS_ZKP_KOON_ATTEMA_CRAMER_FEHR_PROOF_HPP
 
 #include <iosfwd>
 #include <memory>
@@ -15,7 +15,7 @@
 #include <taihang/crypto/zn.hpp>
 #include <taihang/zkp/sigma_protocols/amortized_homomorphism_proof.hpp>
 
-namespace taihang::zkp::k_out_of_n::attema_cramer_fehr {
+namespace taihang::zkp::koon::attema_cramer_fehr {
 
 /** @brief Commitment basis and dimensions for the ACF construction. */
 struct PublicParameters {
@@ -86,6 +86,6 @@ bool verify(const PublicParameters& pp,
             const Proof& proof,
             std::string_view context = {});
 
-} // namespace taihang::zkp::k_out_of_n::attema_cramer_fehr
+} // namespace taihang::zkp::koon::attema_cramer_fehr
 
-#endif // TAIHANG_PROTOCOLS_ZKP_K_OUT_OF_N_ATTEMA_CRAMER_FEHR_PROOF_HPP
+#endif // TAIHANG_PROTOCOLS_ZKP_KOON_ATTEMA_CRAMER_FEHR_PROOF_HPP

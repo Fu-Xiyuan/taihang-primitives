@@ -1,6 +1,6 @@
 /****************************************************************************
- * @file      bench_heterogeneous_k_out_of_n_proof.cpp
- * @brief     Benchmark suite for Heterogeneous K-out-of-N proofs.
+ * @file      bench_homogeneous_koon_range_proof.cpp
+ * @brief     Benchmark suite for Homogeneous Koon Range proofs.
  *
  * Public-parameter setup, witness generation, and statement construction are
  * outside the timed region. Each operation is warmed up before measurement.
@@ -26,17 +26,18 @@
 
 #include <taihang/common/config.hpp>
 #include <taihang/system/cpu.hpp>
-#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_k_out_of_n_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/homogeneous_koon_range_proof.hpp>
 
 namespace {
 
 using namespace taihang;
-namespace protocol = taihang::zkp::k_out_of_n::heterogeneous;
+namespace protocol = taihang::zkp::koon::homogeneous_range;
 
 using Clock = std::chrono::steady_clock;
 using Milliseconds = std::chrono::duration<double, std::milli>;
 
 constexpr int kCurveId = NID_X9_62_prime256v1;
+constexpr std::size_t kRangeBits = 32;
 constexpr std::size_t kDefaultIterations = 10;
 constexpr std::size_t kDefaultWarmups = 1;
 constexpr std::string_view kContext = "koon-benchmark";
@@ -89,28 +90,20 @@ void set_thread_count(int thread_count) {
     omp_set_num_threads(thread_count);
 }
 
-// Both discrete-log benchmarks use identical labels, selected indices,
-// secrets and a common base; protocol setup remains outside measurement.
 Workload make_workload(const protocol::PublicParameters& pp) {
-    const std::size_t n = pp.statement_count;
-    const std::size_t k = pp.threshold;
-    const std::shared_ptr<ECGroup> group = pp.commitment.group_ctx;
-    const std::shared_ptr<Zn> ring = pp.commitment.ring_ctx;
-    const ECPoint base = group->get_generator();
+    const std::size_t n = pp.subset.statement_count;
+    const std::size_t k = pp.subset.threshold;
+    const std::shared_ptr<Zn> ring = pp.subset.ring_ctx;
     protocol::Witness witness;
-    protocol::Statement statement;
-    for (std::size_t j = 0; j < n; ++j) {
-        statement.bases.push_back({base});
-        statement.outputs.push_back({hash_to_curve_standard(
-            "taihang/koon-benchmark/point/" + std::to_string(j),
-            "TAIHANG-PROTOCOLS-V01-P256_XMD:SHA-256_SSWU_RO_", *group)});
-    }
+    protocol::Statement statement{pp.subset.vector_g};
+    const BigInt bound(uint64_t{1} << kRangeBits);
     for (std::size_t i = 0; i < k; ++i) {
         const std::size_t index = n - 1 - i;
         witness.indices.push_back(index);
-        witness.openings.push_back({hash_to_zn(
-            "taihang/koon-benchmark/secret/" + std::to_string(index), *ring)});
-        statement.outputs[index][0] = base * witness.openings.back()[0];
+        witness.values.emplace_back(ring, gen_random_bigint_less_than(bound));
+        witness.randomness.push_back(ring->gen_random());
+        statement.commitments[index] = pp.subset.g * witness.randomness.back() +
+                                       pp.subset.h * witness.values.back();
     }
     return {n, k, std::move(witness), std::move(statement)};
 }
@@ -150,14 +143,13 @@ void print_benchmark_header(std::size_t physical_cores,
         << "\n"
         << "===================================================="
            "====================================================\n"
-        << "                              Taihang Heterogeneous K-out-of-N Benchmark\n"
+        << "                              Taihang Homogeneous Koon Range Benchmark\n"
         << "===================================================="
            "====================================================\n"
         << "Curve               : Secp256r1\n"
         << "Statement counts    : 32, 64, 128\n"
         << "Thresholds          : 1, 4, 8\n"
-        << "Public relations    : same common-base inputs as ACF\n"
-        << "Opening/output dims : 1 / 1\n"
+        << "Range bits          : " << kRangeBits << "\n"
         << "OpenMP thread counts: 1, 2, 4, 8\n"
         << "Physical CPU cores  : " << physical_cores << "\n"
         << "Warmup calls        : " << warmups << " per operation\n"
@@ -172,7 +164,7 @@ void print_workload_header(std::size_t statement_count, std::size_t threshold) {
     std::cout << "\n"
               << "========================================"
                  "========================================\n"
-              << "Heterogeneous K-out-of-N / n=" << statement_count << " / k=" << threshold << "\n"
+              << "Homogeneous Koon Range / n=" << statement_count << " / k=" << threshold << "\n"
               << "----------------------------------------"
                  "----------------------------------------\n"
               << std::left << std::setw(12) << "Threads"
@@ -201,7 +193,7 @@ void print_summary(const std::vector<BenchResult>& results) {
         << "\n\n"
         << "===================================================="
            "====================================================\n"
-        << "                              Heterogeneous K-out-of-N Benchmark Summary\n"
+        << "                              Homogeneous Koon Range Benchmark Summary\n"
         << "===================================================="
            "====================================================\n"
         << std::left << std::setw(kConfigurationWidth) << "Configuration"
@@ -289,7 +281,7 @@ int main(int argc, char** argv) {
         for (std::size_t threshold : kThresholds) {
             set_thread_count(1);
             const protocol::PublicParameters pp = protocol::setup(
-                kCurveId, statement_count, threshold, 1, 1);
+                kCurveId, statement_count, threshold, kRangeBits);
             const Workload workload = make_workload(pp);
             print_workload_header(statement_count, threshold);
             for (int thread_count : kThreadCounts) {

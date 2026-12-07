@@ -4,17 +4,17 @@
 #include <limits>
 #include <openssl/obj_mac.h>
 
-#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_range_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_koon_range_proof.hpp>
 
 namespace {
 using namespace taihang;
-namespace knowledge = taihang::zkp::k_out_of_n::heterogeneous_range;
-namespace heterogeneous = taihang::zkp::k_out_of_n::heterogeneous;
+namespace knowledge = taihang::zkp::koon::heterogeneous_range;
+namespace heterogeneous = taihang::zkp::koon::heterogeneous;
 namespace evaluation = taihang::zkp::nizk::homomorphism_evaluation;
 
-class HeterogeneousRangeProofTest : public ::testing::Test {
+class HeterogeneousKoonRangeProofTest : public ::testing::Test {
 protected:
-    HeterogeneousRangeProofTest() : pp(knowledge::setup(NID_X9_62_prime256v1, 4, 2, 2, 2, 8)) {
+    HeterogeneousKoonRangeProofTest() : pp(knowledge::setup(NID_X9_62_prime256v1, 4, 2, 2, 2, 8)) {
         const evaluation::PublicParameters& cp = pp.core.commitment;
         witness.indices = {3, 0};
         witness.randomness = gen_random_znelement_vector(cp.ring_ctx, 2);
@@ -86,19 +86,19 @@ protected:
     knowledge::Statement statement;
 };
 
-TEST_F(HeterogeneousRangeProofTest, AcceptsDistinctMultiInputMultiOutputMaps) {
+TEST_F(HeterogeneousKoonRangeProofTest, AcceptsDistinctMultiInputMultiOutputMaps) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     EXPECT_TRUE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousRangeProofTest, FreshMasksProduceDifferentProofs) {
+TEST_F(HeterogeneousKoonRangeProofTest, FreshMasksProduceDifferentProofs) {
     const knowledge::Proof first = knowledge::prove(pp, statement, witness);
     const knowledge::Proof second = knowledge::prove(pp, statement, witness);
     EXPECT_NE(first, second);
     EXPECT_TRUE(knowledge::verify(pp, statement, second));
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsWrongOpeningInEveryCoordinate) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsWrongOpeningInEveryCoordinate) {
     const std::shared_ptr<Zn> ring = pp.core.commitment.ring_ctx;
     for (std::size_t i = 0; i < 2; ++i) {
         for (std::size_t a = 0; a < 2; ++a) {
@@ -109,7 +109,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsWrongOpeningInEveryCoordinate) {
     }
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsWrongSelectedIndexAndChangedSelectedOutput) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsWrongSelectedIndexAndChangedSelectedOutput) {
     knowledge::Witness wrong = witness;
     wrong.indices[0] = 1;
     EXPECT_FALSE(knowledge::verify(pp, statement, knowledge::prove(pp, statement, wrong)));
@@ -118,7 +118,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsWrongSelectedIndexAndChangedSelectedO
     EXPECT_FALSE(knowledge::verify(pp, changed, knowledge::prove(pp, changed, witness)));
 }
 
-TEST_F(HeterogeneousRangeProofTest, BindsContextEveryMapAndEveryPublicOutput) {
+TEST_F(HeterogeneousKoonRangeProofTest, BindsContextEveryMapAndEveryPublicOutput) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness, "a");
     EXPECT_TRUE(knowledge::verify(pp, statement, proof, "a"));
     EXPECT_FALSE(knowledge::verify(pp, statement, proof, "b"));
@@ -132,13 +132,13 @@ TEST_F(HeterogeneousRangeProofTest, BindsContextEveryMapAndEveryPublicOutput) {
     }
 }
 
-TEST_F(HeterogeneousRangeProofTest, AcceptsArbitraryUnselectedOutputsAndMaps) {
+TEST_F(HeterogeneousKoonRangeProofTest, AcceptsArbitraryUnselectedOutputsAndMaps) {
     statement.outputs[1][0] = pp.core.commitment.group_ctx->get_infinity();
     statement.bases[2][0] = pp.core.selection.u;
     EXPECT_TRUE(knowledge::verify(pp, statement, knowledge::prove(pp, statement, witness)));
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsSplicedConsistencySelectionOrEvaluation) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsSplicedConsistencySelectionOrEvaluation) {
     const knowledge::Proof first = knowledge::prove(pp, statement, witness);
     const knowledge::Proof second = knowledge::prove(pp, statement, witness);
     knowledge::Proof proof = first;
@@ -154,7 +154,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsSplicedConsistencySelectionOrEvaluati
     EXPECT_FALSE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsCommitmentAndNestedResponseTampering) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsCommitmentAndNestedResponseTampering) {
     const knowledge::Proof valid = knowledge::prove(pp, statement, witness);
     knowledge::Proof proof = valid;
     heterogeneous::Proof& core = proof.core;
@@ -171,7 +171,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsCommitmentAndNestedResponseTampering)
     EXPECT_FALSE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsMalformedStatementAndProofDimensions) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsMalformedStatementAndProofDimensions) {
     const knowledge::Proof valid = knowledge::prove(pp, statement, witness);
     knowledge::Statement changed = statement;
     changed.bases[0].pop_back();
@@ -191,7 +191,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsMalformedStatementAndProofDimensions)
     EXPECT_FALSE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousRangeProofTest, SerializationAndTruncation) {
+TEST_F(HeterogeneousKoonRangeProofTest, SerializationAndTruncation) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     std::stringstream stream;
     stream << proof;
@@ -210,7 +210,7 @@ TEST_F(HeterogeneousRangeProofTest, SerializationAndTruncation) {
 }
 
 #ifndef NDEBUG
-TEST_F(HeterogeneousRangeProofTest, RejectsDuplicateOutOfRangeAndWrongDimensionWitnesses) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsDuplicateOutOfRangeAndWrongDimensionWitnesses) {
     knowledge::Witness wrong = witness;
     wrong.indices[0] = wrong.indices[1];
     EXPECT_DEATH(knowledge::prove(pp, statement, wrong), "indices must be distinct");
@@ -226,7 +226,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsDuplicateOutOfRangeAndWrongDimensionW
 }
 #endif
 
-TEST_F(HeterogeneousRangeProofTest, UsesCallerSuppliedBridgeRandomness) {
+TEST_F(HeterogeneousKoonRangeProofTest, UsesCallerSuppliedBridgeRandomness) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     const std::vector<ZnElement> weights = zkp::nizk::aggregate_range::delayed_weights(
         pp.range, proof.range);
@@ -239,7 +239,7 @@ TEST_F(HeterogeneousRangeProofTest, UsesCallerSuppliedBridgeRandomness) {
     EXPECT_EQ(proof.range.aggregate, aggregate);
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsOutOfRangeAndNegativeSelectedValue) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsOutOfRangeAndNegativeSelectedValue) {
     witness.openings[0][0] = ZnElement(pp.range.ring_ctx, BigInt(uint64_t{256}));
     update_outputs();
     EXPECT_FALSE(knowledge::verify(pp, statement, knowledge::prove(pp, statement, witness)));
@@ -248,14 +248,14 @@ TEST_F(HeterogeneousRangeProofTest, RejectsOutOfRangeAndNegativeSelectedValue) {
     EXPECT_FALSE(knowledge::verify(pp, statement, knowledge::prove(pp, statement, witness)));
 }
 
-TEST_F(HeterogeneousRangeProofTest, RangeAppliesOnlyToCoordinateZeroAndAcceptsUpperBoundary) {
+TEST_F(HeterogeneousKoonRangeProofTest, RangeAppliesOnlyToCoordinateZeroAndAcceptsUpperBoundary) {
     witness.openings[0][0] = ZnElement(pp.range.ring_ctx, BigInt(uint64_t{255}));
     witness.openings[0][1] = ZnElement(pp.range.ring_ctx, pp.range.ring_ctx->modulus - kBigIntOne);
     update_outputs();
     EXPECT_TRUE(knowledge::verify(pp, statement, knowledge::prove(pp, statement, witness)));
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsAggregateTamperingAndAnotherExecutionRangeProof) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsAggregateTamperingAndAnotherExecutionRangeProof) {
     const knowledge::Proof first = knowledge::prove(pp, statement, witness);
     const knowledge::Proof second = knowledge::prove(pp, statement, witness);
     knowledge::Proof proof = first;
@@ -269,7 +269,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsAggregateTamperingAndAnotherExecution
     EXPECT_FALSE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsChangedThresholdAndParameterDimensions) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsChangedThresholdAndParameterDimensions) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     knowledge::PublicParameters changed = pp;
     changed.core.threshold = 1;
@@ -288,7 +288,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsChangedThresholdAndParameterDimension
     EXPECT_FALSE(knowledge::verify(changed, statement, proof));
 }
 
-TEST_F(HeterogeneousRangeProofTest, RejectsUnexpectedEvaluationCountAndNonCanonicalFinalScalar) {
+TEST_F(HeterogeneousKoonRangeProofTest, RejectsUnexpectedEvaluationCountAndNonCanonicalFinalScalar) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     const heterogeneous::Proof& core = proof.core;
     std::ostringstream prefix;
@@ -313,7 +313,7 @@ TEST_F(HeterogeneousRangeProofTest, RejectsUnexpectedEvaluationCountAndNonCanoni
     EXPECT_TRUE(invalid_scalar.fail());
 }
 
-TEST(HeterogeneousRangeProofStandaloneTest, HandlesSingleInstanceFullThresholdAndRectangularMaps) {
+TEST(HeterogeneousKoonRangeProofStandaloneTest, HandlesSingleInstanceFullThresholdAndRectangularMaps) {
     for (const std::vector<std::size_t>& dimensions : {std::vector<std::size_t>{1, 1, 1, 1}, {2, 2, 1, 1},
                                   {4, 4, 2, 1}, {8, 3, 3, 2}}) {
         const std::size_t n = dimensions[0];

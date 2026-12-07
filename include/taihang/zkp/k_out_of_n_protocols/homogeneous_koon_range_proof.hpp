@@ -1,15 +1,15 @@
 /****************************************************************************
- * @file      groth_kohlweiss_range_proof.hpp
- * @brief     GK k-out-of-n proof of commitment openings in a prescribed range.
+ * @file      homogeneous_koon_range_proof.hpp
+ * @brief     Homogeneous Koon proof of commitment openings in a prescribed range.
  *****************************************************************************/
 
-#ifndef TAIHANG_PROTOCOLS_ZKP_GROTH_KOHLWEISS_RANGE_PROOF_HPP
-#define TAIHANG_PROTOCOLS_ZKP_GROTH_KOHLWEISS_RANGE_PROOF_HPP
+#ifndef TAIHANG_PROTOCOLS_ZKP_KOON_HOMOGENEOUS_KOON_RANGE_PROOF_HPP
+#define TAIHANG_PROTOCOLS_ZKP_KOON_HOMOGENEOUS_KOON_RANGE_PROOF_HPP
 
 #include <taihang/zkp/sigma_protocols/subset_aggregation_proof.hpp>
 #include <taihang/zkp/sigma_protocols/aggregate_range_proof.hpp>
 
-namespace taihang::zkp::k_out_of_n::groth_kohlweiss_range {
+namespace taihang::zkp::koon::homogeneous_range {
 
 struct PublicParameters {
     nizk::subset_aggregation::PublicParameters subset;
@@ -50,5 +50,5 @@ bool verify(const PublicParameters& pp,
             const Proof& proof,
             std::string_view context = {});
 
-} // namespace taihang::zkp::k_out_of_n::groth_kohlweiss_range
-#endif // TAIHANG_PROTOCOLS_ZKP_GROTH_KOHLWEISS_RANGE_PROOF_HPP
+} // namespace taihang::zkp::koon::homogeneous_range
+#endif // TAIHANG_PROTOCOLS_ZKP_KOON_HOMOGENEOUS_KOON_RANGE_PROOF_HPP

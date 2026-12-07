@@ -1,6 +1,6 @@
 /****************************************************************************
  * @file      attema_cramer_fehr_proof.cpp
- * @brief     ACF k-out-of-n proof implementation.
+ * @brief     ACF Koon proof implementation.
  *****************************************************************************/
 
 #include <taihang/zkp/k_out_of_n_protocols/attema_cramer_fehr_proof.hpp>
@@ -18,7 +18,7 @@
 #include <taihang/common/check.hpp>
 #include <taihang/utility/arithmetic.hpp>
 
-namespace taihang::zkp::k_out_of_n::attema_cramer_fehr {
+namespace taihang::zkp::koon::attema_cramer_fehr {
 namespace {
 
 using taihang::arithmetic::is_pow2;
@@ -201,4 +201,4 @@ bool verify(const PublicParameters& pp,
         context);
 }
 
-} // namespace taihang::zkp::k_out_of_n::attema_cramer_fehr
+} // namespace taihang::zkp::koon::attema_cramer_fehr

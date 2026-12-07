@@ -1,6 +1,6 @@
 /****************************************************************************
- * @file      bench_groth_kohlweiss_proof.cpp
- * @brief     Benchmark suite for GK K-out-of-N proofs.
+ * @file      bench_homogeneous_koon_proof.cpp
+ * @brief     Benchmark suite for Homogeneous Koon proofs.
  *
  * Public-parameter setup, witness generation, and statement construction are
  * outside the timed region. Each operation is warmed up before measurement.
@@ -26,12 +26,12 @@
 
 #include <taihang/common/config.hpp>
 #include <taihang/system/cpu.hpp>
-#include <taihang/zkp/k_out_of_n_protocols/groth_kohlweiss_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/homogeneous_koon_proof.hpp>
 
 namespace {
 
 using namespace taihang;
-namespace protocol = taihang::zkp::k_out_of_n::groth_kohlweiss;
+namespace protocol = taihang::zkp::koon::homogeneous;
 
 using Clock = std::chrono::steady_clock;
 using Milliseconds = std::chrono::duration<double, std::milli>;
@@ -143,7 +143,7 @@ void print_benchmark_header(std::size_t physical_cores,
         << "\n"
         << "===================================================="
            "====================================================\n"
-        << "                              Taihang GK K-out-of-N Benchmark\n"
+        << "                              Taihang Homogeneous Koon Benchmark\n"
         << "===================================================="
            "====================================================\n"
         << "Curve               : Secp256r1\n"
@@ -164,7 +164,7 @@ void print_workload_header(std::size_t statement_count, std::size_t threshold) {
     std::cout << "\n"
               << "========================================"
                  "========================================\n"
-              << "GK K-out-of-N / n=" << statement_count << " / k=" << threshold << "\n"
+              << "Homogeneous Koon / n=" << statement_count << " / k=" << threshold << "\n"
               << "----------------------------------------"
                  "----------------------------------------\n"
               << std::left << std::setw(12) << "Threads"
@@ -193,7 +193,7 @@ void print_summary(const std::vector<BenchResult>& results) {
         << "\n\n"
         << "===================================================="
            "====================================================\n"
-        << "                              GK K-out-of-N Benchmark Summary\n"
+        << "                              Homogeneous Koon Benchmark Summary\n"
         << "===================================================="
            "====================================================\n"
         << std::left << std::setw(kConfigurationWidth) << "Configuration"

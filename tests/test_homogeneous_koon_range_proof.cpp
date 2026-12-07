@@ -3,16 +3,16 @@
 #include <sstream>
 #include <openssl/obj_mac.h>
 
-#include <taihang/zkp/k_out_of_n_protocols/groth_kohlweiss_range_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/homogeneous_koon_range_proof.hpp>
 
 namespace {
 using namespace taihang;
-namespace gk = taihang::zkp::k_out_of_n::groth_kohlweiss_range;
+namespace gk = taihang::zkp::koon::homogeneous_range;
 namespace range = taihang::zkp::nizk::aggregate_range;
 
-class GrothKohlweissRangeProofTest : public ::testing::Test {
+class HomogeneousKoonRangeProofTest : public ::testing::Test {
 protected:
-    GrothKohlweissRangeProofTest()
+    HomogeneousKoonRangeProofTest()
         : pp(gk::setup(NID_X9_62_prime256v1, 8, 3, 8)),
           witness{{7, 0, 3}, {ZnElement(pp.subset.ring_ctx, BigInt(uint64_t{0})),
                     ZnElement(pp.subset.ring_ctx, BigInt(uint64_t{17})),
@@ -57,11 +57,11 @@ protected:
     gk::Statement statement;
 };
 
-TEST_F(GrothKohlweissRangeProofTest, AcceptsArbitraryThresholdAndBoundaryValues) {
+TEST_F(HomogeneousKoonRangeProofTest, AcceptsArbitraryThresholdAndBoundaryValues) {
     EXPECT_TRUE(gk::verify(pp, statement, gk::prove(pp, statement, witness)));
 }
 
-TEST_F(GrothKohlweissRangeProofTest, RejectsOutOfRangeSelectedValue) {
+TEST_F(HomogeneousKoonRangeProofTest, RejectsOutOfRangeSelectedValue) {
     witness.values[0] = ZnElement(pp.subset.ring_ctx, BigInt(uint64_t{256}));
     update_statement();
     EXPECT_FALSE(gk::verify(pp, statement, gk::prove(pp, statement, witness)));
@@ -70,7 +70,7 @@ TEST_F(GrothKohlweissRangeProofTest, RejectsOutOfRangeSelectedValue) {
     EXPECT_FALSE(gk::verify(pp, statement, gk::prove(pp, statement, witness)));
 }
 
-TEST_F(GrothKohlweissRangeProofTest, RejectsWrongOpeningAndSelectedIndex) {
+TEST_F(HomogeneousKoonRangeProofTest, RejectsWrongOpeningAndSelectedIndex) {
     gk::Witness wrong = witness;
     wrong.randomness[0] += pp.subset.ring_ctx->get_one();
     EXPECT_FALSE(gk::verify(pp, statement, gk::prove(pp, statement, wrong)));
@@ -82,7 +82,7 @@ TEST_F(GrothKohlweissRangeProofTest, RejectsWrongOpeningAndSelectedIndex) {
     EXPECT_FALSE(gk::verify(pp, statement, gk::prove(pp, statement, wrong)));
 }
 
-TEST_F(GrothKohlweissRangeProofTest, BindsContextAndPublicStatement) {
+TEST_F(HomogeneousKoonRangeProofTest, BindsContextAndPublicStatement) {
     const gk::Proof proof = gk::prove(pp, statement, witness, "a");
     EXPECT_TRUE(gk::verify(pp, statement, proof, "a"));
     EXPECT_FALSE(gk::verify(pp, statement, proof, "b"));
@@ -93,7 +93,7 @@ TEST_F(GrothKohlweissRangeProofTest, BindsContextAndPublicStatement) {
     }
 }
 
-TEST_F(GrothKohlweissRangeProofTest, RejectsSplicingAndBridgeTampering) {
+TEST_F(HomogeneousKoonRangeProofTest, RejectsSplicingAndBridgeTampering) {
     const gk::Proof first = gk::prove(pp, statement, witness);
     const gk::Proof second = gk::prove(pp, statement, witness);
     gk::Proof proof = first;
@@ -107,7 +107,7 @@ TEST_F(GrothKohlweissRangeProofTest, RejectsSplicingAndBridgeTampering) {
     EXPECT_FALSE(gk::verify(pp, statement, proof));
 }
 
-TEST_F(GrothKohlweissRangeProofTest, PreservesOriginalProverOnlyAggregateBlindingResponse) {
+TEST_F(HomogeneousKoonRangeProofTest, PreservesOriginalProverOnlyAggregateBlindingResponse) {
     gk::Proof proof = gk::prove(pp, statement, witness);
     // z_g supplies the range prover's aggregate blinding. The verifier
     // reconstructs the public aggregate independently of this response.
@@ -115,7 +115,7 @@ TEST_F(GrothKohlweissRangeProofTest, PreservesOriginalProverOnlyAggregateBlindin
     EXPECT_TRUE(gk::verify(pp, statement, proof));
 }
 
-TEST_F(GrothKohlweissRangeProofTest, RejectsDimensionAndNestedProofTampering) {
+TEST_F(HomogeneousKoonRangeProofTest, RejectsDimensionAndNestedProofTampering) {
     const gk::Proof valid = gk::prove(pp, statement, witness);
     gk::Proof proof = valid;
     proof.range.inner_product.left.pop_back();
@@ -128,7 +128,7 @@ TEST_F(GrothKohlweissRangeProofTest, RejectsDimensionAndNestedProofTampering) {
     EXPECT_FALSE(gk::verify(pp, changed, valid));
 }
 
-TEST_F(GrothKohlweissRangeProofTest, SerializationAndTruncation) {
+TEST_F(HomogeneousKoonRangeProofTest, SerializationAndTruncation) {
     const gk::Proof proof = gk::prove(pp, statement, witness);
     std::stringstream stream;
     stream << proof;
@@ -146,7 +146,7 @@ TEST_F(GrothKohlweissRangeProofTest, SerializationAndTruncation) {
     }
 }
 
-TEST(GrothKohlweissRangeProofStandaloneTest, HandlesThresholdExtremes) {
+TEST(HomogeneousKoonRangeProofStandaloneTest, HandlesThresholdExtremes) {
     for (const std::pair<std::size_t, std::size_t>& dimensions :
          {std::pair<std::size_t, std::size_t>{2U, 1U}, {2U, 2U},
         {4U, 4U}}) {
@@ -165,7 +165,7 @@ TEST(GrothKohlweissRangeProofStandaloneTest, HandlesThresholdExtremes) {
     }
 }
 
-TEST_F(GrothKohlweissRangeProofTest, RejectsEveryEmbeddedRangeResponseTampering) {
+TEST_F(HomogeneousKoonRangeProofTest, RejectsEveryEmbeddedRangeResponseTampering) {
     const gk::Proof valid = gk::prove(pp, statement, witness, "embedded-range");
     ASSERT_TRUE(gk::verify(pp, statement, valid, "embedded-range"));
     const ZnElement one = pp.subset.ring_ctx->get_one();
@@ -188,7 +188,7 @@ TEST_F(GrothKohlweissRangeProofTest, RejectsEveryEmbeddedRangeResponseTampering)
     }
 }
 
-TEST_F(GrothKohlweissRangeProofTest, RejectsSelectorSplicingWithEmbeddedRange) {
+TEST_F(HomogeneousKoonRangeProofTest, RejectsSelectorSplicingWithEmbeddedRange) {
     const gk::Proof first = gk::prove(pp, statement, witness, "parent-binding");
     const gk::Proof second = gk::prove(pp, statement, witness, "parent-binding");
     gk::Proof proof = first;

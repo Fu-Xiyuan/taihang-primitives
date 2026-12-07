@@ -1,15 +1,15 @@
 /****************************************************************************
- * @file      heterogeneous_range_proof.hpp
- * @brief     Heterogeneous k-out-of-n range proof with one delayed bridge aggregate.
+ * @file      heterogeneous_koon_range_proof.hpp
+ * @brief     Heterogeneous Koon range proof with one delayed bridge aggregate.
  *****************************************************************************/
 
-#ifndef TAIHANG_PROTOCOLS_ZKP_HETEROGENEOUS_RANGE_PROOF_HPP
-#define TAIHANG_PROTOCOLS_ZKP_HETEROGENEOUS_RANGE_PROOF_HPP
+#ifndef TAIHANG_PROTOCOLS_ZKP_KOON_HETEROGENEOUS_KOON_RANGE_PROOF_HPP
+#define TAIHANG_PROTOCOLS_ZKP_KOON_HETEROGENEOUS_KOON_RANGE_PROOF_HPP
 
-#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_k_out_of_n_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_koon_proof.hpp>
 #include <taihang/zkp/sigma_protocols/aggregate_range_proof.hpp>
 
-namespace taihang::zkp::k_out_of_n::heterogeneous_range {
+namespace taihang::zkp::koon::heterogeneous_range {
 
 struct PublicParameters {
     /// Core opening length includes one extra coordinate for bridge randomness.
@@ -51,5 +51,5 @@ bool verify(const PublicParameters& pp,
             const Proof& proof,
             std::string_view context = {});
 
-} // namespace taihang::zkp::k_out_of_n::heterogeneous_range
-#endif // TAIHANG_PROTOCOLS_ZKP_HETEROGENEOUS_RANGE_PROOF_HPP
+} // namespace taihang::zkp::koon::heterogeneous_range
+#endif // TAIHANG_PROTOCOLS_ZKP_KOON_HETEROGENEOUS_KOON_RANGE_PROOF_HPP

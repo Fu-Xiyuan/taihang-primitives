@@ -1,9 +1,9 @@
 /****************************************************************************
- * @file      groth_kohlweiss_range_proof.cpp
- * @brief     GK range proof implementation using a hidden aggregate.
+ * @file      homogeneous_koon_range_proof.cpp
+ * @brief     Homogeneous Koon range proof implementation using a hidden aggregate.
  *****************************************************************************/
 
-#include <taihang/zkp/k_out_of_n_protocols/groth_kohlweiss_range_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/homogeneous_koon_range_proof.hpp>
 
 #include <cstdint>
 #include <istream>
@@ -13,7 +13,7 @@
 
 #include <taihang/common/check.hpp>
 
-namespace taihang::zkp::k_out_of_n::groth_kohlweiss_range {
+namespace taihang::zkp::koon::homogeneous_range {
 namespace {
 namespace subset = taihang::zkp::nizk::subset_aggregation;
 namespace range = taihang::zkp::nizk::aggregate_range;
@@ -100,9 +100,9 @@ Proof prove(const PublicParameters& pp,
             const Witness& witness,
             std::string_view context) {
     TAIHANG_ASSERT(compatible_parameters(pp),
-                   "GK range incompatible parameters");
+                   "Homogeneous Koon range incompatible parameters");
     TAIHANG_ASSERT(witness.values.size() == pp.subset.threshold,
-                   "GK range witness length mismatch");
+                   "Homogeneous Koon range witness length mismatch");
     Proof proof;
     proof.subset = subset::prove(pp.subset,
                                  {statement.commitments},
@@ -139,4 +139,4 @@ bool verify(const PublicParameters& pp,
         proof.range,
         range_context(pp, statement, proof.subset, context));
 }
-} // namespace taihang::zkp::k_out_of_n::groth_kohlweiss_range
+} // namespace taihang::zkp::koon::homogeneous_range

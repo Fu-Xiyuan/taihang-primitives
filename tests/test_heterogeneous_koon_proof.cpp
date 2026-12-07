@@ -4,16 +4,16 @@
 #include <limits>
 #include <openssl/obj_mac.h>
 
-#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_k_out_of_n_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_koon_proof.hpp>
 
 namespace {
 using namespace taihang;
-namespace knowledge = taihang::zkp::k_out_of_n::heterogeneous;
+namespace knowledge = taihang::zkp::koon::heterogeneous;
 namespace evaluation = taihang::zkp::nizk::homomorphism_evaluation;
 
-class HeterogeneousKOutOfNProofTest : public ::testing::Test {
+class HeterogeneousKoonProofTest : public ::testing::Test {
 protected:
-    HeterogeneousKOutOfNProofTest() : pp(knowledge::setup(NID_X9_62_prime256v1, 4, 2, 2, 2)) {
+    HeterogeneousKoonProofTest() : pp(knowledge::setup(NID_X9_62_prime256v1, 4, 2, 2, 2)) {
         const evaluation::PublicParameters& cp = pp.commitment;
         witness.indices = {3, 0};
         for (std::size_t i = 0; i < 2; ++i) {
@@ -79,19 +79,19 @@ protected:
     knowledge::Statement statement;
 };
 
-TEST_F(HeterogeneousKOutOfNProofTest, AcceptsDistinctMultiInputMultiOutputMaps) {
+TEST_F(HeterogeneousKoonProofTest, AcceptsDistinctMultiInputMultiOutputMaps) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     EXPECT_TRUE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, FreshMasksProduceDifferentProofs) {
+TEST_F(HeterogeneousKoonProofTest, FreshMasksProduceDifferentProofs) {
     const knowledge::Proof first = knowledge::prove(pp, statement, witness);
     const knowledge::Proof second = knowledge::prove(pp, statement, witness);
     EXPECT_NE(first, second);
     EXPECT_TRUE(knowledge::verify(pp, statement, second));
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, RejectsWrongOpeningInEveryCoordinate) {
+TEST_F(HeterogeneousKoonProofTest, RejectsWrongOpeningInEveryCoordinate) {
     const std::shared_ptr<Zn> ring = pp.commitment.ring_ctx;
     for (std::size_t i = 0; i < 2; ++i) {
         for (std::size_t a = 0; a < 2; ++a) {
@@ -102,7 +102,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, RejectsWrongOpeningInEveryCoordinate) {
     }
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, RejectsWrongSelectedIndexAndChangedSelectedOutput) {
+TEST_F(HeterogeneousKoonProofTest, RejectsWrongSelectedIndexAndChangedSelectedOutput) {
     knowledge::Witness wrong = witness;
     wrong.indices[0] = 1;
     EXPECT_FALSE(knowledge::verify(pp, statement, knowledge::prove(pp, statement, wrong)));
@@ -111,7 +111,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, RejectsWrongSelectedIndexAndChangedSelecte
     EXPECT_FALSE(knowledge::verify(pp, changed, knowledge::prove(pp, changed, witness)));
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, BindsContextEveryMapAndEveryPublicOutput) {
+TEST_F(HeterogeneousKoonProofTest, BindsContextEveryMapAndEveryPublicOutput) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness, "a");
     EXPECT_TRUE(knowledge::verify(pp, statement, proof, "a"));
     EXPECT_FALSE(knowledge::verify(pp, statement, proof, "b"));
@@ -125,13 +125,13 @@ TEST_F(HeterogeneousKOutOfNProofTest, BindsContextEveryMapAndEveryPublicOutput) 
     }
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, AcceptsArbitraryUnselectedOutputsAndMaps) {
+TEST_F(HeterogeneousKoonProofTest, AcceptsArbitraryUnselectedOutputsAndMaps) {
     statement.outputs[1][0] = pp.commitment.group_ctx->get_infinity();
     statement.bases[2][0] = pp.selection.u;
     EXPECT_TRUE(knowledge::verify(pp, statement, knowledge::prove(pp, statement, witness)));
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, RejectsSplicedConsistencySelectionOrEvaluation) {
+TEST_F(HeterogeneousKoonProofTest, RejectsSplicedConsistencySelectionOrEvaluation) {
     const knowledge::Proof first = knowledge::prove(pp, statement, witness);
     const knowledge::Proof second = knowledge::prove(pp, statement, witness);
     knowledge::Proof proof = first;
@@ -147,7 +147,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, RejectsSplicedConsistencySelectionOrEvalua
     EXPECT_FALSE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, RejectsCommitmentAndNestedResponseTampering) {
+TEST_F(HeterogeneousKoonProofTest, RejectsCommitmentAndNestedResponseTampering) {
     const knowledge::Proof valid = knowledge::prove(pp, statement, witness);
     knowledge::Proof proof = valid;
     knowledge::Proof& core = proof;
@@ -164,7 +164,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, RejectsCommitmentAndNestedResponseTamperin
     EXPECT_FALSE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, RejectsMalformedStatementAndProofDimensions) {
+TEST_F(HeterogeneousKoonProofTest, RejectsMalformedStatementAndProofDimensions) {
     const knowledge::Proof valid = knowledge::prove(pp, statement, witness);
     knowledge::Statement changed = statement;
     changed.bases[0].pop_back();
@@ -184,7 +184,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, RejectsMalformedStatementAndProofDimension
     EXPECT_FALSE(knowledge::verify(pp, statement, proof));
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, SerializationAndTruncation) {
+TEST_F(HeterogeneousKoonProofTest, SerializationAndTruncation) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     std::stringstream stream;
     stream << proof;
@@ -203,7 +203,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, SerializationAndTruncation) {
 }
 
 #ifndef NDEBUG
-TEST_F(HeterogeneousKOutOfNProofTest, RejectsDuplicateOutOfRangeAndWrongDimensionWitnesses) {
+TEST_F(HeterogeneousKoonProofTest, RejectsDuplicateOutOfRangeAndWrongDimensionWitnesses) {
     knowledge::Witness wrong = witness;
     wrong.indices[0] = wrong.indices[1];
     EXPECT_DEATH(knowledge::prove(pp, statement, wrong), "indices must be distinct");
@@ -216,7 +216,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, RejectsDuplicateOutOfRangeAndWrongDimensio
 }
 #endif
 
-TEST_F(HeterogeneousKOutOfNProofTest, RejectsChangedThresholdAndParameterDimensions) {
+TEST_F(HeterogeneousKoonProofTest, RejectsChangedThresholdAndParameterDimensions) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     knowledge::PublicParameters changed = pp;
     changed.threshold = 1;
@@ -233,7 +233,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, RejectsChangedThresholdAndParameterDimensi
 
 }
 
-TEST_F(HeterogeneousKOutOfNProofTest, RejectsUnexpectedEvaluationCountAndNonCanonicalFinalScalar) {
+TEST_F(HeterogeneousKoonProofTest, RejectsUnexpectedEvaluationCountAndNonCanonicalFinalScalar) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     const knowledge::Proof& core = proof;
     std::ostringstream prefix;
@@ -258,7 +258,7 @@ TEST_F(HeterogeneousKOutOfNProofTest, RejectsUnexpectedEvaluationCountAndNonCano
     EXPECT_TRUE(invalid_scalar.fail());
 }
 
-TEST(HeterogeneousKOutOfNProofStandaloneTest,
+TEST(HeterogeneousKoonProofStandaloneTest,
     HandlesSingleInstanceFullThresholdAndRectangularMaps) {
     for (const std::vector<std::size_t>& dimensions : {std::vector<std::size_t>{1, 1, 1, 1}, {2, 2, 1, 1},
                                   {4, 4, 2, 1}, {8, 3, 3, 2}}) {

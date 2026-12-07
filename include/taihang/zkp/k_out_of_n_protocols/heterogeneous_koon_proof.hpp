@@ -1,10 +1,10 @@
 /****************************************************************************
- * @file      heterogeneous_k_out_of_n_proof.hpp
- * @brief     k-out-of-n knowledge proof for distinct linear group homomorphisms.
+ * @file      heterogeneous_koon_proof.hpp
+ * @brief     Koon knowledge proof for distinct linear group homomorphisms.
  *****************************************************************************/
 
-#ifndef TAIHANG_PROTOCOLS_ZKP_HETEROGENEOUS_K_OUT_OF_N_PROOF_HPP
-#define TAIHANG_PROTOCOLS_ZKP_HETEROGENEOUS_K_OUT_OF_N_PROOF_HPP
+#ifndef TAIHANG_PROTOCOLS_ZKP_KOON_HETEROGENEOUS_KOON_PROOF_HPP
+#define TAIHANG_PROTOCOLS_ZKP_KOON_HETEROGENEOUS_KOON_PROOF_HPP
 
 #include <iosfwd>
 #include <string>
@@ -15,7 +15,7 @@
 #include <taihang/zkp/sigma_protocols/homomorphism_evaluation_proof.hpp>
 #include <taihang/zkp/sigma_protocols/multi_exponentiation_proof.hpp>
 
-namespace taihang::zkp::k_out_of_n::heterogeneous {
+namespace taihang::zkp::koon::heterogeneous {
 
 struct PublicParameters {
     std::size_t statement_count;
@@ -107,5 +107,5 @@ bool verify_extended(const PublicParameters& pp,
                      std::string_view evaluation_context = {});
 
 } // namespace detail
-} // namespace taihang::zkp::k_out_of_n::heterogeneous
-#endif // TAIHANG_PROTOCOLS_ZKP_HETEROGENEOUS_K_OUT_OF_N_PROOF_HPP
+} // namespace taihang::zkp::koon::heterogeneous
+#endif // TAIHANG_PROTOCOLS_ZKP_KOON_HETEROGENEOUS_KOON_PROOF_HPP

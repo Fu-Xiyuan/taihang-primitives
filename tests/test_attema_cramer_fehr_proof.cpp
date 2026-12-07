@@ -14,7 +14,7 @@
 namespace {
 
 using namespace taihang;
-namespace acf = taihang::zkp::k_out_of_n::attema_cramer_fehr;
+namespace acf = taihang::zkp::koon::attema_cramer_fehr;
 namespace amortized = taihang::zkp::nizk::amortized_homomorphism;
 namespace equality = taihang::zkp::nizk::multi_exponentiation_equality;
 

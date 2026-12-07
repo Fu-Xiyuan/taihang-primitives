@@ -1,6 +1,6 @@
 /****************************************************************************
  * @file      bench_attema_cramer_fehr_proof.cpp
- * @brief     Benchmark suite for ACF K-out-of-N proofs.
+ * @brief     Benchmark suite for ACF Koon proofs.
  *
  * Public-parameter setup, witness generation, and statement construction are
  * outside the timed region. Each operation is warmed up before measurement.
@@ -31,7 +31,7 @@
 namespace {
 
 using namespace taihang;
-namespace protocol = taihang::zkp::k_out_of_n::attema_cramer_fehr;
+namespace protocol = taihang::zkp::koon::attema_cramer_fehr;
 
 using Clock = std::chrono::steady_clock;
 using Milliseconds = std::chrono::duration<double, std::milli>;
@@ -146,7 +146,7 @@ void print_benchmark_header(std::size_t physical_cores,
         << "\n"
         << "===================================================="
            "====================================================\n"
-        << "                              Taihang ACF K-out-of-N Benchmark\n"
+        << "                              Taihang ACF Koon Benchmark\n"
         << "===================================================="
            "====================================================\n"
         << "Curve               : Secp256r1\n"
@@ -167,7 +167,7 @@ void print_workload_header(std::size_t statement_count, std::size_t threshold) {
     std::cout << "\n"
               << "========================================"
                  "========================================\n"
-              << "ACF K-out-of-N / n=" << statement_count << " / k=" << threshold << "\n"
+              << "ACF Koon / n=" << statement_count << " / k=" << threshold << "\n"
               << "----------------------------------------"
                  "----------------------------------------\n"
               << std::left << std::setw(12) << "Threads"
@@ -196,7 +196,7 @@ void print_summary(const std::vector<BenchResult>& results) {
         << "\n\n"
         << "===================================================="
            "====================================================\n"
-        << "                              ACF K-out-of-N Benchmark Summary\n"
+        << "                              ACF Koon Benchmark Summary\n"
         << "===================================================="
            "====================================================\n"
         << std::left << std::setw(kConfigurationWidth) << "Configuration"

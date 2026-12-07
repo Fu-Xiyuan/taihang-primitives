@@ -1,9 +1,9 @@
 /****************************************************************************
- * @file      heterogeneous_k_out_of_n_proof.cpp
+ * @file      heterogeneous_koon_proof.cpp
  * @brief     Heterogeneous partial knowledge proof implementation.
  *****************************************************************************/
 
-#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_k_out_of_n_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_koon_proof.hpp>
 
 #include <openssl/obj_mac.h>
 
@@ -18,7 +18,7 @@
 #include <taihang/common/check.hpp>
 #include <taihang/utility/arithmetic.hpp>
 
-namespace taihang::zkp::k_out_of_n::heterogeneous {
+namespace taihang::zkp::koon::heterogeneous {
 namespace {
 
 /** Include the blinding term in the vector MSM. */
@@ -420,4 +420,4 @@ bool verify_extended(const PublicParameters& pp,
 }
 
 } // namespace detail
-} // namespace taihang::zkp::k_out_of_n::heterogeneous
+} // namespace taihang::zkp::koon::heterogeneous

@@ -1,9 +1,9 @@
 /****************************************************************************
- * @file      heterogeneous_range_proof.cpp
+ * @file      heterogeneous_koon_range_proof.cpp
  * @brief     Delayed aggregate bridge construction for heterogeneous range proofs.
  *****************************************************************************/
 
-#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_range_proof.hpp>
+#include <taihang/zkp/k_out_of_n_protocols/heterogeneous_koon_range_proof.hpp>
 
 #include <cstdint>
 #include <istream>
@@ -14,7 +14,7 @@
 
 #include <taihang/common/check.hpp>
 
-namespace taihang::zkp::k_out_of_n::heterogeneous_range {
+namespace taihang::zkp::koon::heterogeneous_range {
 namespace {
 namespace range = taihang::zkp::nizk::aggregate_range;
 
@@ -191,4 +191,4 @@ bool verify(const PublicParameters& pp,
     return heterogeneous::detail::verify_extended(pp.core, extended, proof.core, parent,
         &bases, &proof.range.aggregate, prefix);
 }
-} // namespace taihang::zkp::k_out_of_n::heterogeneous_range
+} // namespace taihang::zkp::koon::heterogeneous_range
