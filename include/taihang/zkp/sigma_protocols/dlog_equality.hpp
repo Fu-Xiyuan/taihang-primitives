@@ -1,7 +1,7 @@
 /****************************************************************************
  * @file      dlog_equality.hpp
  * @brief     Non-interactive Chaum-Pedersen proof of discrete-log equality.
- * @author    This file is part of Taihang-Protocols, developed by Yu Chen.
+ * @author    This file is part of Taihang-Primitives, developed by Yu Chen.
  *****************************************************************************/
 
 #ifndef TAIHANG_PROTOCOLS_ZKP_SIGMA_DLOG_EQUALITY_HPP

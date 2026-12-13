@@ -4,7 +4,7 @@
  * @details   Implementation of ECC-based ElGamal PKE. 
  * - Standard ElGamal: msg_len_bits = 0
  * - Exponential ElGamal: msg_len_bits > 0
- * @author    This file is part of Taihang-Protocols, developed by Yu Chen.
+ * @author    This file is part of Taihang-Primitives, developed by Yu Chen.
  ****************************/
 
 #ifndef TAIHANG_PROTOCOLS_PKE_ELGAMAL_HPP

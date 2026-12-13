@@ -1,7 +1,7 @@
 /****************************************************************************
  * @file      dlog_knowledge.hpp
  * @brief     Non-interactive Schnorr proof of discrete-log knowledge.
- * @author    This file is part of Taihang-Protocols, developed by Yu Chen.
+ * @author    This file is part of Taihang-Primitives, developed by Yu Chen.
  *****************************************************************************/
 
 #ifndef TAIHANG_PROTOCOLS_ZKP_SIGMA_DLOG_KNOWLEDGE_HPP

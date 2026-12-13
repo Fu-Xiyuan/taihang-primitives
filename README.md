@@ -1,9 +1,9 @@
-# Taihang Protocols
+# Taihang Primitives
 
-Taihang Protocols is a C++20 library of public-key, zero-knowledge, and
+Taihang Primitives is a C++20 library of public-key, zero-knowledge, and
 multi-party computation protocols built on the
-[Taihang cryptographic core](https://github.com/RWC-Lab/taihang). It is the
-protocol layer of the Taihang project family: Taihang supplies algebra,
+[Taihang cryptographic core](https://github.com/RWC-Lab/taihang-core). It is the
+reusable-construction layer of the Taihang project family: Taihang supplies algebra,
 symmetric primitives, networking, serialization, and foundational algorithms;
 this repository composes those facilities into complete schemes and
 interactive protocols.
@@ -28,10 +28,10 @@ ported.
 taihang-applications
         │
         ▼
-taihang-protocols
+taihang-primitives
         │
         ▼
-      taihang
+      taihang-core
 ```
 
 The dependency direction is intentionally one-way. Protocol code reuses the
@@ -78,7 +78,7 @@ names do not imply identical adversarial models.
 ## Repository Layout
 
 ```text
-taihang-protocols/
+taihang-primitives/
 ├── include/taihang/
 │   ├── pke/                    # ElGamal encryption schemes
 │   ├── zkp/
@@ -112,15 +112,15 @@ layout:
 
 ```text
 parent-directory/
-├── taihang/
-└── taihang-protocols/
+├── taihang-core/
+└── taihang-primitives/
 ```
 
 Taihang's own dependency requirements therefore also apply.
 
 ## Build and Test
 
-From `taihang-protocols`:
+From `taihang-primitives`:
 
 ```bash
 cmake -S . -B build
@@ -181,12 +181,12 @@ int main() {
 For a parent CMake project that keeps both repositories as siblings:
 
 ```cmake
-add_subdirectory(path/to/taihang-protocols)
+add_subdirectory(path/to/taihang-primitives)
 target_link_libraries(my_target PRIVATE taihang_protocols)
 ```
 
 Do not add Taihang separately in the same build tree when using the current
-top-level `taihang-protocols` CMake configuration; it already imports the
+top-level `taihang-primitives` CMake configuration; it already imports the
 sibling core repository.
 
 ## Protocol and API Conventions
@@ -218,4 +218,4 @@ implementation.
 
 ## License
 
-Taihang Protocols is released under the [MIT License](LICENSE).
+Taihang Primitives is released under the [MIT License](LICENSE).

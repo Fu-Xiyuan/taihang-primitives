@@ -27,8 +27,8 @@ c++ -O3 -std=gnu++20 -fPIC \
   -maes -msse4.1 -mpclmul -mavx -mavx2 -mrdseed \
   -Xclang -fopenmp -DXXH_EXPORT \
   -Iexperimental -Iinclude \
-  -I/Users/yuchen/Documents/Coding/taihang/include \
-  -I/Users/yuchen/Documents/Coding/taihang/third_party/robin_hood \
+  -I/Users/yuchen/Documents/Coding/taihang-core/include \
+  -I/Users/yuchen/Documents/Coding/taihang-core/third_party/robin_hood \
   experimental/cwprf_mqrpmt_optimized.cpp \
   experimental/bench_cwprf_mqrpmt_optimized.cpp \
   build/libtaihang_protocols.a build/taihang_core_build/libtaihang.a \

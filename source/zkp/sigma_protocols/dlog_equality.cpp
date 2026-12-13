@@ -1,7 +1,7 @@
 /****************************************************************************
  * @file      dlog_equality.cpp
  * @brief     Non-interactive discrete-log equality proof implementation.
- * @author    This file is part of Taihang-Protocols, developed by Yu Chen.
+ * @author    This file is part of Taihang-Primitives, developed by Yu Chen.
  *****************************************************************************/
 
 #include <taihang/zkp/sigma_protocols/dlog_equality.hpp>

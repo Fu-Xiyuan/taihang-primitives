@@ -1,7 +1,7 @@
 /****************************
  * @file      elgamal.cpp
  * @brief     Implementation of ECC-based ElGamal PKE.
- * @author    This file is part of Taihang-Protocols, developed by Yu Chen.
+ * @author    This file is part of Taihang-Primitives, developed by Yu Chen.
  ****************************/
 
 #include <taihang/common/check.hpp>

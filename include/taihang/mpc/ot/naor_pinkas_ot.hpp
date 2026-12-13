@@ -3,7 +3,7 @@
  * @brief     Naor-Pinkas Oblivious Transfer (Base OT).
  * @details   Implementation of "Efficient Oblivious Transfer Protocols"
  * https://dl.acm.org/doi/10.5555/365411.365502
- * @author    This file is part of Taihang-Protocols, developed by Yu Chen.
+ * @author    This file is part of Taihang-Primitives, developed by Yu Chen.
  ****************************/
 
 #ifndef TAIHANG_PROTOCOLS_MPC_NP_OT_HPP

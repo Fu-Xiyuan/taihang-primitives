@@ -1,7 +1,7 @@
 /****************************
  * @file      naor_pinkas_ot.cpp
  * @brief     Implementation of Naor-Pinkas Oblivious Transfer.
- * @author    This file is part of Taihang-Protocols, developed by Yu Chen.
+ * @author    This file is part of Taihang-Primitives, developed by Yu Chen.
  ****************************/
 
 #include <taihang/common/check.hpp>

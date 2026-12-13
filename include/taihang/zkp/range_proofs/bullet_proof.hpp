@@ -99,7 +99,7 @@ struct Statement {
  * `randomness` and `values` have one entry per commitment. The prover checks
  * only the vector lengths needed to execute the protocol; semantic validity
  * of the caller's contexts remains the caller's responsibility, consistent
- * with the rest of Taihang-Protocols.
+ * with the rest of Taihang-Primitives.
  */
 struct Witness {
     std::vector<ZnElement> randomness;

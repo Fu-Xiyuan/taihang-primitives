@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21) # Updated to match Core version requirement
-project(taihang_protocols LANGUAGES C CXX)
+project(taihang_primitives LANGUAGES C CXX)
 
 # --- 1. Settings & Architecture ---
 set(CMAKE_CXX_STANDARD 20)
@@ -41,10 +41,10 @@ find_package(GTest REQUIRED)
 # --- 3. Integrate Taihang Core (Side-by-Side) ---
 
 # Calculate absolute path to sibling directory
-get_filename_component(TAIHANG_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../taihang" ABSOLUTE)
+get_filename_component(TAIHANG_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../taihang-core" ABSOLUTE)
 
 if(EXISTS "${TAIHANG_CORE_DIR}/CMakeLists.txt")
-    message(STATUS "Taihang-Protocols: Integrating Core Source from ${TAIHANG_CORE_DIR}")
+    message(STATUS "Taihang-Primitives: Integrating Core Source from ${TAIHANG_CORE_DIR}")
     
     # OPTION: Disable Core's internal tests to speed up the Protocol build
     set(TAIHANG_BUILD_TESTS OFF CACHE BOOL "Disable Core tests" FORCE)
