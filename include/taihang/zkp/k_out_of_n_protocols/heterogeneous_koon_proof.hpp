@@ -17,6 +17,7 @@
 
 namespace taihang::zkp::koon::heterogeneous {
 
+/** @brief Dimensions and subprotocol parameters for heterogeneous statements. */
 struct PublicParameters {
     std::size_t statement_count;
     std::size_t threshold;
@@ -38,6 +39,7 @@ struct Witness {
     std::vector<std::vector<ZnElement>> openings;
 };
 
+/** @brief Hidden selector, consistency proof, and evaluations of selected maps. */
 struct Proof {
     ECPoint p;
     ECPoint s;
@@ -53,16 +55,23 @@ struct Proof {
     friend std::istream& operator>>(std::istream& is, Proof& proof);
 };
 
-/** @brief Supports power-of-two n, arbitrary 1<=k<=n, and positive opening/output dimensions. */
+/**
+ * @brief Set up the heterogeneous Koon proof.
+ * @note statement_count must be a power of two, threshold is in
+ * [1, statement_count], and opening_length and output_length must be positive.
+ */
 PublicParameters setup(int curve_id,
                        std::size_t statement_count,
                        std::size_t threshold,
                        std::size_t opening_length = 1,
                        std::size_t output_length = 1);
+
+/** @brief Prove openings for threshold distinct statement indices. */
 Proof prove(const PublicParameters& pp,
             const Statement& statement,
             const Witness& witness,
             std::string_view context = {});
+
 /** @note Contexts must be compatible. Invalid dimensions or equations return false. */
 bool verify(const PublicParameters& pp,
             const Statement& statement,
@@ -71,7 +80,10 @@ bool verify(const PublicParameters& pp,
 
 namespace detail {
 
-/** @brief Private state shared with the range extension; never serialize or publish it. */
+/**
+ * @brief Private state shared with the range extension.
+ * @note Never serialize or publish this state.
+ */
 struct ProverState {
     std::vector<ZnElement> y;
     std::vector<ZnElement> selection;
@@ -84,13 +96,17 @@ struct ProverState {
 
 bool valid_parameters(const PublicParameters& pp);
 bool valid_statement(const PublicParameters& pp, const Statement& statement);
+/** @brief Create the private selector state before proving the embedded core. */
 ProverState prepare(const PublicParameters& pp, const Witness& witness);
 std::string binding_context(const PublicParameters& pp,
                             const Statement& statement,
                             const ECPoint& p,
                             const ECPoint& s,
                             std::string_view context);
-/** @brief The range parent may append one fully bound aggregate bridge equation. */
+/**
+ * @brief Prove from prepared state, optionally including the parent's bridge equation.
+ * @note The range parent must bind its bridge bases and target in the transcript.
+ */
 Proof prove_prepared(const PublicParameters& pp,
                      const Statement& statement,
                      const ProverState& state,
@@ -98,6 +114,8 @@ Proof prove_prepared(const PublicParameters& pp,
                      const std::vector<ECPoint>* bridge_bases = nullptr,
                      const ECPoint* bridge_target = nullptr,
                      std::string_view evaluation_context = {});
+
+/** @brief Verify the core proof and optional parent bridge equation. */
 bool verify_extended(const PublicParameters& pp,
                      const Statement& statement,
                      const Proof& proof,

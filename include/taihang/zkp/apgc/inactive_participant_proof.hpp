@@ -6,6 +6,10 @@
 #ifndef TAIHANG_PROTOCOLS_APGC_INACTIVE_PARTICIPANT_PROOF_HPP
 #define TAIHANG_PROTOCOLS_APGC_INACTIVE_PARTICIPANT_PROOF_HPP
 
+#include <iosfwd>
+#include <string_view>
+#include <vector>
+
 #include <taihang/pke/twisted_elgamal.hpp>
 #include <taihang/zkp/range_proofs/inner_product_proof.hpp>
 
@@ -82,22 +86,34 @@ struct Proof {
     bool operator==(const Proof& other) const;
     bool operator!=(const Proof& other) const { return !(*this == other); }
     friend std::ostream& operator<<(std::ostream& os, const Proof& proof);
+    /**
+     * @note Call initialize_proof(pp) before reading to prepare nested
+     * contexts and expected vector lengths.
+     */
     friend std::istream& operator>>(std::istream& is, Proof& proof);
 };
 
+/** @brief Derive selector bases for a power-of-two participant count. */
 PublicParameters setup(const pke::twisted_elgamal::PublicParameters& encryption,
                        std::size_t participant_count);
 
+/**
+ * @brief Prove that exactly count selected transfer commitments encode zero amounts.
+ * @note Witness bits select inactive entries. randomness contains the openings
+ * for all one bits in increasing participant-index order.
+ */
 Proof prove(const PublicParameters& pp,
             const Statement& statement,
             const Witness& witness,
             std::string_view context = {});
 
+/** @brief Verify the selector polynomial and zero-transfer inner-product relation. */
 bool verify(const PublicParameters& pp,
             const Statement& statement,
             const Proof& proof,
             std::string_view context = {});
 
+/** @brief Initialize the nested proof contexts and folding vectors for stream decoding. */
 Proof initialize_proof(const PublicParameters& pp);
 
 } // namespace taihang::zkp::apgc::inactive_participant

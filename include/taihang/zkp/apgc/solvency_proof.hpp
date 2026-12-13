@@ -6,6 +6,10 @@
 #ifndef TAIHANG_PROTOCOLS_APGC_SOLVENCY_PROOF_HPP
 #define TAIHANG_PROTOCOLS_APGC_SOLVENCY_PROOF_HPP
 
+#include <iosfwd>
+#include <string_view>
+#include <vector>
+
 #include <taihang/zkp/apgc/sender_balance_proof.hpp>
 
 namespace taihang::zkp::apgc::solvency {
@@ -92,22 +96,37 @@ struct Proof {
     bool operator==(const Proof& other) const;
     bool operator!=(const Proof& other) const { return !(*this == other); }
     friend std::ostream& operator<<(std::ostream& os, const Proof& proof);
+    /**
+     * @note Call initialize_proof(pp) before reading to prepare nested
+     * contexts and expected vector lengths.
+     */
     friend std::istream& operator>>(std::istream& is, Proof& proof);
 };
 
+/**
+ * @brief Set up sender-balance linkage and 32-bit debit range parameters.
+ * @note participant_count must be a power of two.
+ */
 PublicParameters setup(const pke::twisted_elgamal::PublicParameters& encryption,
                        std::size_t participant_count);
 
+/**
+ * @brief Prove sender authorization and a strictly positive debit.
+ * @note transfer_value is the signed sender transfer and must be negative.
+ * The post-transfer balance and debit must satisfy the configured ranges.
+ */
 Proof prove(const PublicParameters& pp,
             const Statement& statement,
             const Witness& witness,
             std::string_view context = {});
 
+/** @brief Verify sender selection, balance linkage, and both debit range proofs. */
 bool verify(const PublicParameters& pp,
             const Statement& statement,
             const Proof& proof,
             std::string_view context = {});
 
+/** @brief Initialize all nested proof contexts and expected vectors for stream decoding. */
 Proof initialize_proof(const PublicParameters& pp);
 
 } // namespace taihang::zkp::apgc::solvency

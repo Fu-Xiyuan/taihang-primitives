@@ -6,11 +6,15 @@
 #ifndef TAIHANG_PROTOCOLS_APGC_HPP
 #define TAIHANG_PROTOCOLS_APGC_HPP
 
+#include <iosfwd>
+#include <string>
+#include <vector>
+
 #include <taihang/zkp/apgc/ciphertext_well_formedness_proof.hpp>
-#include <taihang/zkp/apgc/zero_sum_proof.hpp>
 #include <taihang/zkp/apgc/inactive_participant_proof.hpp>
 #include <taihang/zkp/apgc/positive_transfer_proof.hpp>
 #include <taihang/zkp/apgc/solvency_proof.hpp>
+#include <taihang/zkp/apgc/zero_sum_proof.hpp>
 
 namespace taihang::zkp::apgc {
 
@@ -68,6 +72,7 @@ struct Account {
     BigInt amount;
 
     friend std::ostream& operator<<(std::ostream& os, const Account& account);
+    /** @note Call initialize_account(pp) before reading to set the contexts. */
     friend std::istream& operator>>(std::istream& is, Account& account);
 };
 
@@ -114,6 +119,10 @@ struct Transaction {
 
     friend std::ostream& operator<<(std::ostream& os,
                                     const Transaction& transaction);
+    /**
+     * @note Call initialize_transaction(pp) before reading to prepare nested
+     * proof contexts and expected dimensions.
+     */
     friend std::istream& operator>>(std::istream& is, Transaction& transaction);
 };
 
@@ -136,22 +145,46 @@ struct GenerationMetrics {
     std::size_t proof_bytes{0};
 };
 
+/**
+ * @brief Set up encryption and proof parameters for an APGC participant set.
+ * @param curve_id OpenSSL elliptic-curve identifier.
+ * @param participant_count Power-of-two anonymous-set size, at least two.
+ * @param receiver_count Receivers per transaction, in [1, participant_count).
+ * @param message_bits Encryption-message width, in [1,32].
+ * @param serial_bits Retained serial-width metadata. The legal proof does not
+ * bind the serial.
+ */
 PublicParameters setup(int curve_id,
                        std::size_t participant_count,
                        std::size_t receiver_count,
                        std::size_t message_bits = 32,
                        std::size_t serial_bits = 256);
 
+/** @brief Create an account and encrypt its initial balance. */
 Account create_account(const PublicParameters& pp,
                        const std::string& identity,
                        const BigInt& initial_balance);
 
+/** @brief Create an empty account with contexts initialized from pp. */
 Account initialize_account(const PublicParameters& pp);
 
+/** @brief Decrypt an account balance with the supplied bounded discrete-log solver. */
 BigInt reveal_balance(const PublicParameters& pp,
                       const Account& account,
                       const dlog::BSGSSolver& solver);
 
+/**
+ * @brief Create a balanced transfer and its composed APGC proof.
+ * @param amounts Positive receiver amounts in the same order as receiver_indices.
+ * @param participants Anonymous-set entries, including the sender's ledger balance.
+ * @param sender_index Sender position in participants.
+ * @param receiver_indices Distinct receiver positions, excluding sender_index.
+ * @param metrics Optional output for generation times and serialized sizes.
+ * @note The sender's post-transfer balance must be positive and satisfy the
+ * configured range proofs.
+ * Invalid dimensions, account membership, indices, amounts, or balances throw
+ * std::invalid_argument.
+ */
 Transaction create_transaction(const PublicParameters& pp,
                                const Account& sender,
                                const std::vector<BigInt>& amounts,
@@ -161,15 +194,27 @@ Transaction create_transaction(const PublicParameters& pp,
                                const dlog::BSGSSolver& solver,
                                GenerationMetrics* metrics = nullptr);
 
+/**
+ * @brief Verify all APGC subproofs against the public participant list.
+ * @note Ledger balances are supplied by participants and are not serialized
+ * in Transaction. Returns false if dimensions or any subproof are invalid.
+ */
 bool verify_transaction(const PublicParameters& pp,
                         const Transaction& transaction,
                         const std::vector<Participant>& participants);
 
+/**
+ * @brief Verify a transaction, apply its ciphertexts, and refresh account balances.
+ * @return False without changing accounts when transaction verification fails.
+ */
 bool update_accounts(const PublicParameters& pp,
                      const Transaction& transaction,
                      std::vector<Account>& accounts,
                      const dlog::BSGSSolver& solver);
 
+/**
+ * @brief Allocate a transaction with pp contexts and proof dimensions for decoding.
+ */
 Transaction initialize_transaction(const PublicParameters& pp);
 
 } // namespace taihang::zkp::apgc

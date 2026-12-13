@@ -1,10 +1,11 @@
 #include <gtest/gtest.h>
 
+#include <openssl/obj_mac.h>
+
 #include <cstring>
 #include <limits>
 #include <sstream>
 #include <stdexcept>
-#include <openssl/obj_mac.h>
 
 #include <taihang/zkp/apgc/apgc.hpp>
 

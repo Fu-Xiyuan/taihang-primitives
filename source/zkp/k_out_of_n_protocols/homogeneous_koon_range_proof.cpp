@@ -9,7 +9,6 @@
 #include <istream>
 #include <ostream>
 #include <sstream>
-#include <utility>
 
 #include <taihang/common/check.hpp>
 

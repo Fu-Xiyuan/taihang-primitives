@@ -7,7 +7,6 @@
 
 #include <openssl/obj_mac.h>
 
-#include <cstdint>
 #include <istream>
 #include <limits>
 #include <ostream>

@@ -1,13 +1,13 @@
 #include <gtest/gtest.h>
 
+#include <openssl/obj_mac.h>
+
 #include <cstdint>
 #include <limits>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <openssl/obj_mac.h>
 
 #include <taihang/zkp/sigma_protocols/fixed_weight_binary_vector_proof.hpp>
 

@@ -6,6 +6,10 @@
 #ifndef TAIHANG_PROTOCOLS_APGC_CIPHERTEXT_WELL_FORMEDNESS_PROOF_HPP
 #define TAIHANG_PROTOCOLS_APGC_CIPHERTEXT_WELL_FORMEDNESS_PROOF_HPP
 
+#include <iosfwd>
+#include <string_view>
+#include <vector>
+
 #include <taihang/zkp/apgc/ciphertext_homomorphism_proof.hpp>
 
 namespace taihang::zkp::apgc::ciphertext_well_formedness {
@@ -41,21 +45,32 @@ struct Proof {
     bool operator==(const Proof& other) const;
     bool operator!=(const Proof& other) const { return !(*this == other); }
     friend std::ostream& operator<<(std::ostream& os, const Proof& proof);
+    /**
+     * @note Call initialize_proof(pp) before reading to prepare nested
+     * contexts and expected vector lengths.
+     */
     friend std::istream& operator>>(std::istream& is, Proof& proof);
 };
 
+/** @brief Reuse ciphertext-homomorphism parameters for the participant count. */
 PublicParameters setup(const pke::twisted_elgamal::PublicParameters& encryption,
                        std::size_t count);
 
+/**
+ * @brief Prove that each transfer ciphertext encrypts its supplied signed amount.
+ * @note values and randomness each contain one opening per participant.
+ */
 Proof prove(const PublicParameters& pp,
             const Statement& statement,
             const Witness& witness,
             std::string_view context = {});
 
+/** @brief Verify all ciphertext openings and the batched homomorphism relation. */
 bool verify(const PublicParameters& pp,
             const Statement& statement,
             const Proof& proof,
             std::string_view context = {});
+
 /** @brief Allocate only the expected contexts and dimensions before stream decoding. */
 Proof initialize_proof(const PublicParameters& pp);
 

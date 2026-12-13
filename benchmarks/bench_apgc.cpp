@@ -321,8 +321,12 @@ int main(int argc, char** argv) {
     print_benchmark_header(physical_cores, warmups, iterations);
 
     set_thread_count(1);
-    const encryption::PublicParameters encryption_pp = encryption::setup(kCurveId, kRangeBits);
-    dlog::BSGSSolver table(*encryption_pp.group_ctx, encryption_pp.h, {kRangeBits, kBsgsTradeoff, 1});
+    const encryption::PublicParameters encryption_pp =
+        encryption::setup(kCurveId, kRangeBits);
+    dlog::BSGSSolver table(
+        *encryption_pp.group_ctx,
+        encryption_pp.h,
+        {kRangeBits, kBsgsTradeoff, 1});
     prepare_decryption_table(table);
 
     std::vector<BenchResult> summary;

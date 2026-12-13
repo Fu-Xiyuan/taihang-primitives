@@ -1,7 +1,8 @@
 #include <gtest/gtest.h>
 
-#include <sstream>
 #include <openssl/obj_mac.h>
+
+#include <sstream>
 
 #include <taihang/zkp/apgc/ciphertext_homomorphism_proof.hpp>
 

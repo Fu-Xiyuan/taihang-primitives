@@ -1,13 +1,13 @@
 #include <gtest/gtest.h>
 
+#include <openssl/obj_mac.h>
+
 #include <cstdint>
 #include <limits>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <openssl/obj_mac.h>
 
 #include <taihang/zkp/k_out_of_n_protocols/homogeneous_koon_proof.hpp>
 

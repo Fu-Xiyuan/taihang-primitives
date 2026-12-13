@@ -5,11 +5,9 @@
 
 #include <taihang/zkp/sigma_protocols/homomorphism_evaluation_proof.hpp>
 
-#include <cstdint>
 #include <istream>
 #include <ostream>
 #include <sstream>
-#include <utility>
 
 #include <taihang/common/check.hpp>
 

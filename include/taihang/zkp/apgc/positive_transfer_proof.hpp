@@ -6,6 +6,10 @@
 #ifndef TAIHANG_PROTOCOLS_APGC_POSITIVE_TRANSFER_PROOF_HPP
 #define TAIHANG_PROTOCOLS_APGC_POSITIVE_TRANSFER_PROOF_HPP
 
+#include <iosfwd>
+#include <string_view>
+#include <vector>
+
 #include <taihang/pke/twisted_elgamal.hpp>
 #include <taihang/zkp/range_proofs/bullet_proof.hpp>
 #include <taihang/zkp/sigma_protocols/logarithmic_binary_vector_proof.hpp>
@@ -111,6 +115,10 @@ struct SelectionProof {
     bool operator==(const SelectionProof& other) const;
     friend std::ostream& operator<<(std::ostream& os,
                                     const SelectionProof& proof);
+    /**
+     * @note Call initialize_proof(pp) before reading to prepare nested
+     * contexts and expected vector lengths.
+     */
     friend std::istream& operator>>(std::istream& is, SelectionProof& proof);
 };
 
@@ -128,23 +136,39 @@ struct Proof {
     bool operator==(const Proof& other) const;
     bool operator!=(const Proof& other) const { return !(*this == other); }
     friend std::ostream& operator<<(std::ostream& os, const Proof& proof);
+    /**
+     * @note Call initialize_proof(pp) before reading to prepare nested
+     * contexts and expected vector lengths.
+     */
     friend std::istream& operator>>(std::istream& is, Proof& proof);
 };
 
+/**
+ * @brief Set up a hidden receiver selector and weighted 32-bit range proofs.
+ * @note participant_count must be a power of two at least two. The receiver
+ * count must be positive and no greater than participant_count.
+ */
 PublicParameters setup(const pke::twisted_elgamal::PublicParameters& encryption,
                        std::size_t participant_count,
                        std::size_t receiver_count);
 
+/**
+ * @brief Prove that the selected receiver transfers are strictly positive.
+ * @note Indices must be distinct and in range. Each selected amount must have
+ * a matching ciphertext commitment and encryption randomness.
+ */
 Proof prove(const PublicParameters& pp,
             const Statement& statement,
             const Witness& witness,
             std::string_view context = {});
 
+/** @brief Verify receiver selection and both weighted amount range proofs. */
 bool verify(const PublicParameters& pp,
             const Statement& statement,
             const Proof& proof,
             std::string_view context = {});
 
+/** @brief Initialize nested proof contexts and vectors for stream decoding. */
 Proof initialize_proof(const PublicParameters& pp);
 
 } // namespace taihang::zkp::apgc::positive_transfer

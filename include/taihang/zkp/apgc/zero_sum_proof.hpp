@@ -6,6 +6,10 @@
 #ifndef TAIHANG_PROTOCOLS_APGC_ZERO_SUM_PROOF_HPP
 #define TAIHANG_PROTOCOLS_APGC_ZERO_SUM_PROOF_HPP
 
+#include <iosfwd>
+#include <string_view>
+#include <vector>
+
 #include <taihang/pke/twisted_elgamal.hpp>
 
 namespace taihang::zkp::apgc::zero_sum {
@@ -42,22 +46,31 @@ struct Proof {
     bool operator==(const Proof& other) const;
     bool operator!=(const Proof& other) const { return !(*this == other); }
     friend std::ostream& operator<<(std::ostream& os, const Proof& proof);
+    /** @note Initialize both arithmetic contexts with initialize_proof(pp) before reading. */
     friend std::istream& operator>>(std::istream& is, Proof& proof);
 };
 
+/** @brief Bind the encryption parameters to a positive participant count. */
 PublicParameters setup(const pke::twisted_elgamal::PublicParameters& encryption,
                        std::size_t count);
 
+/**
+ * @brief Prove that the sum of signed transfer amounts is zero.
+ * @note Statement::c is the sum of ciphertext second components and the
+ * witness contains one encryption randomness per participant.
+ */
 Proof prove(const PublicParameters& pp,
             const Statement& statement,
             const Witness& witness,
             std::string_view context = {});
 
+/** @brief Verify the Schnorr relation for the aggregate encryption randomness. */
 bool verify(const PublicParameters& pp,
             const Statement& statement,
             const Proof& proof,
             std::string_view context = {});
 
+/** @brief Initialize the point and scalar contexts before stream decoding. */
 Proof initialize_proof(const PublicParameters& pp);
 
 } // namespace taihang::zkp::apgc::zero_sum

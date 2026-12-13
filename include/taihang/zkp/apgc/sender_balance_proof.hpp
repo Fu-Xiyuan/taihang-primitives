@@ -6,6 +6,11 @@
 #ifndef TAIHANG_PROTOCOLS_APGC_SENDER_BALANCE_PROOF_HPP
 #define TAIHANG_PROTOCOLS_APGC_SENDER_BALANCE_PROOF_HPP
 
+#include <iosfwd>
+#include <string>
+#include <string_view>
+#include <vector>
+
 #include <taihang/pke/twisted_elgamal.hpp>
 #include <taihang/zkp/range_proofs/bullet_proof.hpp>
 #include <taihang/zkp/sigma_protocols/homomorphism_evaluation_proof.hpp>
@@ -104,22 +109,36 @@ struct Proof {
     bool operator==(const Proof& other) const;
     bool operator!=(const Proof& other) const { return !(*this == other); }
     friend std::ostream& operator<<(std::ostream& os, const Proof& proof);
+    /**
+     * @note Call initialize_proof(pp) before reading to prepare nested
+     * contexts and expected vector lengths.
+     */
     friend std::istream& operator>>(std::istream& is, Proof& proof);
 };
 
+/**
+ * @brief Derive sender-selector, representation, and post-balance range parameters.
+ * @note participant_count must be a power of two.
+ */
 PublicParameters setup(const pke::twisted_elgamal::PublicParameters& encryption,
                        std::size_t participant_count);
 
+/**
+ * @brief Prove the selected sender's post-transfer balance and its ciphertext linkage.
+ * @note Statement::balances are public ledger inputs supplied by the verifier.
+ */
 Proof prove(const PublicParameters& pp,
             const Statement& statement,
             const Witness& witness,
             std::string_view context = {});
 
+/** @brief Verify sender selection, transfer linkage, and the post-balance range. */
 bool verify(const PublicParameters& pp,
             const Statement& statement,
             const Proof& proof,
             std::string_view context = {});
 
+/** @brief Initialize nested proof contexts and expected vectors for stream decoding. */
 Proof initialize_proof(const PublicParameters& pp);
 
 namespace detail {
@@ -130,15 +149,17 @@ struct ProverState {
     ZnElement r_s;
 };
 
+/** @brief Prove using the sender-selector blinding shared with the solvency parent. */
 Proof prove_with_state(const PublicParameters& pp,
                        const Statement& statement,
                        const Witness& witness,
                        ProverState& state,
                        std::string_view context = {});
 
+/** @brief Check statement dimensions, parameter consistency, and sender-key linkage. */
 bool valid_statement(const PublicParameters& pp, const Statement& statement);
 
-/** @brief Original transcript passed from SdrBalance's final AmorHom to Solvent. */
+/** @brief Reconstruct the homomorphism transcript needed by the solvency composition. */
 std::string homomorphism_transcript(const PublicParameters& pp,
                                     const Statement& statement,
                                     const Proof& proof,

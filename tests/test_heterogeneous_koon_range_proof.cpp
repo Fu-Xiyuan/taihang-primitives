@@ -1,8 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <sstream>
-#include <limits>
 #include <openssl/obj_mac.h>
+
+#include <limits>
+#include <sstream>
 
 #include <taihang/zkp/k_out_of_n_protocols/heterogeneous_koon_range_proof.hpp>
 
@@ -288,7 +289,8 @@ TEST_F(HeterogeneousKoonRangeProofTest, RejectsChangedThresholdAndParameterDimen
     EXPECT_FALSE(knowledge::verify(changed, statement, proof));
 }
 
-TEST_F(HeterogeneousKoonRangeProofTest, RejectsUnexpectedEvaluationCountAndNonCanonicalFinalScalar) {
+TEST_F(HeterogeneousKoonRangeProofTest,
+       RejectsUnexpectedEvaluationCountAndNonCanonicalFinalScalar) {
     const knowledge::Proof proof = knowledge::prove(pp, statement, witness);
     const heterogeneous::Proof& core = proof.core;
     std::ostringstream prefix;
@@ -313,14 +315,18 @@ TEST_F(HeterogeneousKoonRangeProofTest, RejectsUnexpectedEvaluationCountAndNonCa
     EXPECT_TRUE(invalid_scalar.fail());
 }
 
-TEST(HeterogeneousKoonRangeProofStandaloneTest, HandlesSingleInstanceFullThresholdAndRectangularMaps) {
-    for (const std::vector<std::size_t>& dimensions : {std::vector<std::size_t>{1, 1, 1, 1}, {2, 2, 1, 1},
-                                  {4, 4, 2, 1}, {8, 3, 3, 2}}) {
+TEST(HeterogeneousKoonRangeProofStandaloneTest,
+     HandlesSingleInstanceFullThresholdAndRectangularMaps) {
+    const std::vector<std::vector<std::size_t>> test_dimensions = {
+        {1, 1, 1, 1}, {2, 2, 1, 1}, {4, 4, 2, 1}, {8, 3, 3, 2}
+    };
+    for (const std::vector<std::size_t>& dimensions : test_dimensions) {
         const std::size_t n = dimensions[0];
         const std::size_t k = dimensions[1];
         const std::size_t t = dimensions[2];
         const std::size_t q = dimensions[3];
-        const knowledge::PublicParameters pp = knowledge::setup(NID_X9_62_prime256v1, n, k, t, q, 8);
+        const knowledge::PublicParameters pp = knowledge::setup(
+            NID_X9_62_prime256v1, n, k, t, q, 8);
         const evaluation::PublicParameters& cp = pp.core.commitment;
         knowledge::Statement statement;
         knowledge::Witness witness;

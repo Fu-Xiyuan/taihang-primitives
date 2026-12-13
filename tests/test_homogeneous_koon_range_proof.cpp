@@ -1,7 +1,8 @@
 #include <gtest/gtest.h>
 
-#include <sstream>
 #include <openssl/obj_mac.h>
+
+#include <sstream>
 
 #include <taihang/zkp/k_out_of_n_protocols/homogeneous_koon_range_proof.hpp>
 

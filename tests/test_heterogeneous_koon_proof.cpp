@@ -1,8 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <sstream>
-#include <limits>
 #include <openssl/obj_mac.h>
+
+#include <limits>
+#include <sstream>
 
 #include <taihang/zkp/k_out_of_n_protocols/heterogeneous_koon_proof.hpp>
 
@@ -259,9 +260,11 @@ TEST_F(HeterogeneousKoonProofTest, RejectsUnexpectedEvaluationCountAndNonCanonic
 }
 
 TEST(HeterogeneousKoonProofStandaloneTest,
-    HandlesSingleInstanceFullThresholdAndRectangularMaps) {
-    for (const std::vector<std::size_t>& dimensions : {std::vector<std::size_t>{1, 1, 1, 1}, {2, 2, 1, 1},
-                                  {4, 4, 2, 1}, {8, 3, 3, 2}}) {
+     HandlesSingleInstanceFullThresholdAndRectangularMaps) {
+    const std::vector<std::vector<std::size_t>> test_dimensions = {
+        {1, 1, 1, 1}, {2, 2, 1, 1}, {4, 4, 2, 1}, {8, 3, 3, 2}
+    };
+    for (const std::vector<std::size_t>& dimensions : test_dimensions) {
         const std::size_t n = dimensions[0];
         const std::size_t k = dimensions[1];
         const std::size_t t = dimensions[2];
