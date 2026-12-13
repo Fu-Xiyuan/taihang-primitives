@@ -5,6 +5,9 @@ project(taihang_primitives LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+option(TAIHANG_PRIMITIVES_BUILD_TESTS "Build primitives tests" ${PROJECT_IS_TOP_LEVEL})
+option(TAIHANG_PRIMITIVES_BUILD_BENCHMARKS "Build primitives benchmarks" ${PROJECT_IS_TOP_LEVEL})
+
 # The test suite contains death tests for TAIHANG_ASSERT contracts. Keep the
 # ordinary `cmake .. && make && ctest` workflow assertion-enabled, consistent
 # with the default used by the Taihang core project. Callers can still request
@@ -35,24 +38,24 @@ endif()
 
 find_package(OpenMP REQUIRED)
 find_package(OpenSSL REQUIRED)
-# Explicitly find GTest for this project's tests
-find_package(GTest REQUIRED)
+
 
 # --- 3. Integrate Taihang Core (Side-by-Side) ---
 
-# Calculate absolute path to sibling directory
-get_filename_component(TAIHANG_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../taihang-core" ABSOLUTE)
+set(TAIHANG_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../taihang-core"
+    CACHE PATH "Path to the Taihang Core source checkout")
 
-if(EXISTS "${TAIHANG_CORE_DIR}/CMakeLists.txt")
-    message(STATUS "Taihang-Primitives: Integrating Core Source from ${TAIHANG_CORE_DIR}")
-    
-    # OPTION: Disable Core's internal tests to speed up the Protocol build
-    set(TAIHANG_BUILD_TESTS OFF CACHE BOOL "Disable Core tests" FORCE)
-    
-    # Add Core to the build. This makes targets 'taihang' and 'taihang::taihang' available.
-    add_subdirectory("${TAIHANG_CORE_DIR}" "${CMAKE_BINARY_DIR}/taihang_core_build")
-else()
-    message(FATAL_ERROR "Taihang Core not found at ${TAIHANG_CORE_DIR}. Ensure folders are side-by-side.")
+function(taihang_primitives_add_core)
+    set(TAIHANG_BUILD_TESTS OFF)
+    set(TAIHANG_BUILD_BENCHMARKS OFF)
+    add_subdirectory("${TAIHANG_CORE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/taihang_core_build")
+endfunction()
+
+if(NOT TARGET taihang::taihang)
+    if(NOT EXISTS "${TAIHANG_CORE_DIR}/CMakeLists.txt")
+        message(FATAL_ERROR "Set TAIHANG_CORE_DIR to a Taihang Core source checkout.")
+    endif()
+    taihang_primitives_add_core()
 endif()
 
 # --- 4. Library Definition ---
@@ -61,54 +64,60 @@ file(GLOB_RECURSE PROTOCOL_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/source/*.cpp")
 
 add_library(taihang_protocols STATIC ${PROTOCOL_SOURCES})
+add_library(taihang::primitives ALIAS taihang_protocols)
 
-target_include_directories(taihang_protocols PUBLIC 
+target_include_directories(taihang_protocols PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 
 # === CRITICAL FIX ===
 # Link against the ALIAS target 'taihang::taihang' defined in the Core CMake.
 # This ensures include paths AND the binary libtaihang.a are propagated correctly.
-target_link_libraries(taihang_protocols PUBLIC 
-    taihang::taihang 
+target_link_libraries(taihang_protocols PUBLIC
+    taihang::taihang
     OpenMP::OpenMP_CXX
 )
 
 # --- 5. Test Suite ---
 
-enable_testing()
-include(GoogleTest)
+if(TAIHANG_PRIMITIVES_BUILD_TESTS)
+    find_package(GTest REQUIRED)
+    enable_testing()
+    include(GoogleTest)
 
-file(GLOB TEST_FILES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.cpp")
+    file(GLOB TEST_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.cpp")
 
-foreach(test_source ${TEST_FILES})
-    get_filename_component(test_name ${test_source} NAME_WE)
-    
-    add_executable(${test_name} ${test_source})
-    
-    # Link Protocols (which pulls in Core automatically via PUBLIC linkage above)
-    # Link GTest main explicitly
-    target_link_libraries(${test_name} PRIVATE 
-        taihang_protocols 
-        GTest::gtest_main
-    )
-    
-    # Parameterized test values may have no useful stream representation and
-    # otherwise become raw object-byte dumps in CTest's test names.
-    gtest_discover_tests(${test_name} NO_PRETTY_VALUES)
-endforeach()
+    foreach(test_source ${TEST_FILES})
+        get_filename_component(test_name ${test_source} NAME_WE)
+
+        add_executable(${test_name} ${test_source})
+
+        # Link Protocols (which pulls in Core automatically via PUBLIC linkage above)
+        # Link GTest main explicitly
+        target_link_libraries(${test_name} PRIVATE
+            taihang_protocols
+            GTest::gtest_main
+        )
+
+        # Parameterized test values may have no useful stream representation and
+        # otherwise become raw object-byte dumps in CTest's test names.
+        gtest_discover_tests(${test_name} NO_PRETTY_VALUES)
+    endforeach()
+endif()
 
 # --- 6. Benchmarks ---
 
-file(GLOB BENCH_FILES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/bench_*.cpp")
+if(TAIHANG_PRIMITIVES_BUILD_BENCHMARKS)
+    file(GLOB BENCH_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/bench_*.cpp")
 
-foreach(bench_source ${BENCH_FILES})
-    get_filename_component(bench_name ${bench_source} NAME_WE)
-    add_executable(${bench_name} ${bench_source})
-    target_link_libraries(${bench_name} PRIVATE taihang_protocols)
-endforeach()
+    foreach(bench_source ${BENCH_FILES})
+        get_filename_component(bench_name ${bench_source} NAME_WE)
+        add_executable(${bench_name} ${bench_source})
+        target_link_libraries(${bench_name} PRIVATE taihang_protocols)
+    endforeach()
+endif()
 
 # --- 7. Output Management ---
 

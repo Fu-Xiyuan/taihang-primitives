@@ -25,13 +25,13 @@ ported.
 ## Project Position
 
 ```text
-taihang-applications
-        │
-        ▼
-taihang-primitives
-        │
-        ▼
-      taihang-core
+taihang-pso     taihang-applications (PGC)
+      \         /
+       \       /
+    taihang-primitives
+            │
+            ▼
+       taihang-core
 ```
 
 The dependency direction is intentionally one-way. Protocol code reuses the
@@ -69,7 +69,10 @@ optional associated context where binding to an outer protocol is required.
 | OPRF | OT-extension-based OPRF and VOLE-based OPRF |
 | VOLE | Vector oblivious linear evaluation over GF(2^128) |
 | OKVS | Paxos and Baxos constructions |
-| Private set operations | cwPRF mqRPMT, cwPRF PSI, unified mqRPMT intersection/union/cardinality/cardinality-sum, and Private-ID |
+
+Private set operations, including cwPRF mqRPMT and Private-ID, now belong to
+`taihang-pso`. Its current implementations use `taihang::pso::two_party` and
+`<taihang/pso/two_party/...>` headers.
 
 Protocol assumptions and supported modes are documented in the corresponding
 public headers. Consult those interfaces before composing modules; similar
@@ -88,12 +91,10 @@ taihang-primitives/
 │       ├── okvs/               # Paxos and Baxos
 │       ├── oprf/               # OTE- and VOLE-based OPRFs
 │       ├── ot/                 # Base OT and OT extension
-│       ├── pso/                # Private set operations
 │       └── vole/               # VOLE implementation
 ├── source/                     # Compiled implementations
 ├── tests/                      # GoogleTest functional and contract tests
 ├── benchmarks/                 # Standalone protocol benchmarks
-├── experimental/               # Isolated optimization experiments
 └── CMakeLists.txt
 ```
 
@@ -104,7 +105,7 @@ taihang-primitives/
 - OpenSSL
 - OpenMP
 - xxHash
-- GoogleTest
+- GoogleTest when tests are enabled
 - A sibling checkout of Taihang
 
 The current build integrates the Taihang source tree directly and expects this
@@ -116,7 +117,9 @@ parent-directory/
 └── taihang-primitives/
 ```
 
-Taihang's own dependency requirements therefore also apply.
+Taihang's own dependency requirements therefore also apply. Override its source
+location with `-DTAIHANG_CORE_DIR=/path/to/taihang-core`. An existing
+`taihang::taihang` target is reused when provided by the parent build.
 
 ## Build and Test
 
@@ -137,15 +140,17 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
 cmake --build build-release --parallel
 ```
 
+Tests and benchmarks are controlled by `TAIHANG_PRIMITIVES_BUILD_TESTS` and
+`TAIHANG_PRIMITIVES_BUILD_BENCHMARKS`. Both default to ON for a standalone build
+and OFF when embedded. Core tests and benchmarks are disabled when importing core.
+
 Benchmark executables are generated from `benchmarks/bench_*.cpp`, including
-programs for OT, Bulletproofs, ElGamal, cwPRF mqRPMT/PSI, Private-ID, and
-mqRPMT-based private set operations. Run the desired executable directly from
+programs for OT, Bulletproofs, and ElGamal. Run the desired executable directly from
 the build directory, for example:
 
 ```bash
 ./build-release/bench_bullet_proof
-./build-release/bench_cwprf_mqrpmt
-./build-release/bench_mqrpmt_pso
+./build-release/bench_alsz_ote
 ```
 
 Benchmarks report implementation throughput or latency, not protocol security.
@@ -182,12 +187,11 @@ For a parent CMake project that keeps both repositories as siblings:
 
 ```cmake
 add_subdirectory(path/to/taihang-primitives)
-target_link_libraries(my_target PRIVATE taihang_protocols)
+target_link_libraries(my_target PRIVATE taihang::primitives)
 ```
 
-Do not add Taihang separately in the same build tree when using the current
-top-level `taihang-primitives` CMake configuration; it already imports the
-sibling core repository.
+The build imports core only if `taihang::taihang` is not already defined.
+The legacy `taihang_protocols` library target remains available.
 
 ## Protocol and API Conventions
 
