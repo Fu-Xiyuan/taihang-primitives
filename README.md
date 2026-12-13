@@ -25,7 +25,7 @@ ported.
 ## Project Position
 
 ```text
-taihang-pso     taihang-applications (PGC)
+taihang-pso     taihang-cryptocurrencies
       \         /
        \       /
     taihang-primitives
