@@ -52,10 +52,18 @@ Bounded exponential decryption uses Taihang's configurable BSGS solver.
 
 | Family | Module |
 | --- | --- |
-| Sigma/Fiat-Shamir proofs | Discrete-log knowledge and discrete-log equality |
-| Encryption statements | Twisted-ElGamal plaintext knowledge and multi-recipient plaintext equality |
-| Range proofs | Inner-product argument and aggregated Bulletproof range proof |
+| Sigma/Fiat-Shamir proofs | Discrete-log knowledge and discrete-log equality, vector commitments to bits, multi-exponentiation, and homomorphism evaluation |
+| Encryption statements | Twisted-ElGamal plaintext knowledge, multi-recipient plaintext equality, and ciphertext well-formedness |
+| Proofs of partial knowledge | Homogeneous and heterogeneous k-out-of-n proofs and their range proofs |
+| Range proofs | Inner-product argument, aggregated Bulletproof range proof, and range proofs for values committed as a weighted sum |
 | Composed range proofs | Twisted-ElGamal interval proofs from plaintext-knowledge or secret-key-knowledge witnesses |
+
+The k-out-of-n proofs follow *k-out-of-n Proofs and Applications to
+Privacy-Preserving Cryptocurrencies*. The homogeneous construction proves
+knowledge of openings of k out of n commitments. The heterogeneous
+construction proves knowledge of preimages under k out of n public
+homomorphisms. For an aggregate commitment to a weighted sum, the range
+proof establishes that each value lies in the prescribed interval.
 
 Proof APIs use explicit `PublicParameters`, `Statement`, `Witness`, and `Proof`
 types. Fiat-Shamir proofs use Taihang's default cryptographic hash and accept
@@ -85,6 +93,7 @@ taihang-primitives/
 ├── include/taihang/
 │   ├── pke/                    # ElGamal encryption schemes
 │   ├── zkp/
+│   │   ├── k_out_of_n_protocols/ # Proofs of partial knowledge
 │   │   ├── sigma_protocols/    # Fiat-Shamir non-interactive proofs
 │   │   └── range_proofs/       # Inner-product and range arguments
 │   └── mpc/
@@ -145,11 +154,12 @@ Tests and benchmarks are controlled by `TAIHANG_PRIMITIVES_BUILD_TESTS` and
 and OFF when embedded. Core tests and benchmarks are disabled when importing core.
 
 Benchmark executables are generated from `benchmarks/bench_*.cpp`, including
-programs for OT, Bulletproofs, and ElGamal. Run the desired executable directly from
-the build directory, for example:
+programs for OT, Bulletproofs, k-out-of-n proofs, and ElGamal. Run the desired
+executable directly from the build directory, for example:
 
 ```bash
 ./build-release/bench_bullet_proof
+./build-release/bench_partial_knowledge 1 16 3
 ./build-release/bench_alsz_ote
 ```
 
@@ -178,7 +188,7 @@ int main() {
         taihang::pke::elgamal::encrypt(pp, public_key, message);
 
     taihang::ECPoint recovered =
-        taihang::pke::elgamal::decrypt(secret_key, ciphertext);
+        taihang::pke::elgamal::decrypt(pp, secret_key, ciphertext);
     return recovered == message ? 0 : 1;
 }
 ```
